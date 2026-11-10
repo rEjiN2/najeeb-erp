@@ -177,6 +177,12 @@ export const NAV_ITEMS: NavEntry[] = [
             permission: PERMISSIONS.OPENING_STOCK_READ,
           },
           {
+            title: "Stock Transfers",
+            href: "/accounting-inventory/transactions/stock-transfers",
+            icon: ArrowRightLeft,
+            permission: PERMISSIONS.STOCK_TRANSFERS_READ,
+          },
+          {
             title: "Bundling",
             href: "/accounting-inventory/transactions/bundling",
             icon: Boxes,

@@ -14,6 +14,10 @@ export interface StockSummaryRow {
   group: { id: string; name: string } | null;
   unit: { id: string; name: string; symbol: string } | null;
   total: number;
+  /** Sent by a transfer and not yet received. */
+  inTransit: number;
+  /** total + inTransit. */
+  grandTotal: number;
   /** Only locations holding some stock; scoped users see only theirs. */
   byLocation: { locationId: string; name: string | null; qty: number }[];
   status: StockStatus;

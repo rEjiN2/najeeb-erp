@@ -14,7 +14,6 @@ export const CASH_PAYMENT_ENTITY_TYPE = "cash-payment";
  * a transfer, not a payment. */
 export const PAYMENT_LINE_ACCOUNT_TYPES = [
   "supplier",
-  "party",
   "expense",
   "other",
 ] as const;

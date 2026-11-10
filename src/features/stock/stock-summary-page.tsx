@@ -100,7 +100,7 @@ export function StockSummaryView({
     1,
     Math.ceil(page.total / STOCK_SUMMARY_PAGE_SIZE),
   );
-  const columnCount = canViewCost ? 8 : 7;
+  const columnCount = canViewCost ? 10 : 9;
 
   return (
     <div className="space-y-6">
@@ -223,6 +223,8 @@ export function StockSummaryView({
                   <TableHead>Group</TableHead>
                   <TableHead>Unit</TableHead>
                   <TableHead className="text-right">Total</TableHead>
+                  <TableHead className="text-right">In transit</TableHead>
+                  <TableHead className="text-right">Grand total</TableHead>
                   {canViewCost ? (
                     <TableHead className="text-right">Value</TableHead>
                   ) : null}
@@ -281,6 +283,12 @@ export function StockSummaryView({
                           )}
                         >
                           {formatQty(row.total)}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground text-right font-mono text-sm tabular-nums">
+                          {row.inTransit > 0 ? formatQty(row.inTransit) : "—"}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-sm font-semibold tabular-nums">
+                          {formatQty(row.grandTotal)}
                         </TableCell>
                         {canViewCost ? (
                           <TableCell className="text-right font-mono text-sm tabular-nums">

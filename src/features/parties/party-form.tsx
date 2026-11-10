@@ -451,6 +451,7 @@ export function PartyForm({
                       [
                         "address1",
                         "address2",
+                        "address3",
                         "city",
                         "state",
                         "country",
@@ -495,6 +496,31 @@ export function PartyForm({
                 disabled={shipping.length >= 50}
               >
                 <Plus /> Add shipping address
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="ml-2"
+                onClick={() =>
+                  setShipping((rows) => [
+                    ...rows,
+                    {
+                      ...blankShipping(),
+                      label: "Billing address",
+                      address1: values.address1,
+                      address2: values.address2,
+                      address3: values.address3,
+                      city: values.city,
+                      state: values.state,
+                      country: values.country,
+                      postalCode: values.postalCode,
+                    },
+                  ])
+                }
+                disabled={shipping.length >= 50}
+              >
+                Copy billing address
               </Button>
             </Section>
           ) : null}

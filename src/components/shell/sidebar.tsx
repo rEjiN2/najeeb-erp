@@ -78,7 +78,7 @@ export function Sidebar({
           {favouriteItems.length > 0 ? (
             <div>
               <SidebarSectionLabel collapsed={collapsed}>
-                Favourites
+                Favourites (this browser only)
               </SidebarSectionLabel>
               <nav className="space-y-0.5">
                 {favouriteItems.map((item) => (

@@ -28,6 +28,7 @@ export const PERMISSIONS = {
   STOCK_READ: "stock:read",
   OPENING_STOCK_READ: "opening-stock:read",
   STOCK_COUNTS_READ: "stock-counts:read",
+  STOCK_TRANSFERS_READ: "stock-transfers:read",
   /** System quantities and differences on a count; without it a count is blind. */
   STOCK_VIEW_SYSTEM_QTY: "stock:view-system-qty",
   PURCHASE_INVOICES_READ: "purchase-invoices:read",

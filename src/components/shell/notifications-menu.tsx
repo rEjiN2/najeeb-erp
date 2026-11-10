@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DemoDataBadge } from "@/features/dashboard/components/demo-data-badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,7 +41,9 @@ export function NotificationsMenu() {
       />
 
       <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+        <DropdownMenuLabel className="flex items-center gap-2">
+          Notifications <DemoDataBadge />
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {MOCK_NOTIFICATIONS.map((note) => (
           <DropdownMenuItem key={note} className="text-sm whitespace-normal">

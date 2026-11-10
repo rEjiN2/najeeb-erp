@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xargs grep -ln \"Stock Summary\\\\|Salesman\")",
+      "Bash(git -C .. status --short)"
+    ]
+  }
+}
