@@ -37,8 +37,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { SearchableSelect } from "@/components/shared/searchable-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { BACKEND_PROXY_PATH } from "@/features/auth/constants";
+import {
+  isPrintSize,
+  PRINT_SIZE_LABELS,
+  PRINT_SIZES,
+  PRINT_TYPE_LABELS,
+  PRINT_TYPES,
+} from "@/features/vouchers/print-sizes";
 import { ACCOUNT_TYPE_BADGES } from "@/features/vouchers/constants";
 import type { AccountLookupItem } from "@/features/vouchers/types";
 import { describeFailure } from "@/lib/api-types";
@@ -62,6 +76,7 @@ type LogoState =
 type Field =
   | CompanyTextField
   | "logo"
+  | "printDefaults"
   | "defaultCashInHandAccountId"
   | "defaultChequesInHandAccountId"
   | "defaultPettyCashAccountId";
@@ -70,6 +85,10 @@ type Field =
 // 15 digits"); the logo check reads "The logo must be a PNG or JPEG image".
 const FIELD_MATCHERS: ReadonlyArray<readonly [Field, RegExp]> = [
   ["logo", /logo/i],
+  [
+    "printDefaults",
+    /printDefaults|receipt must be|taxInvoice|nonVatInvoice|size must be/i,
+  ],
   ["defaultCashInHandAccountId", /defaultCashInHand|cash in hand/i],
   ["defaultChequesInHandAccountId", /defaultChequesInHand|cheques in hand/i],
   ["defaultPettyCashAccountId", /defaultPettyCash|petty cash/i],
@@ -112,6 +131,9 @@ export function CompanyProfileForm({
   const [allowNegativeStock, setAllowNegativeStock] = useState(
     profile.allowNegativeStock ?? false,
   );
+  const [printDefaults, setPrintDefaults] = useState(
+    profile.printDefaults ?? {},
+  );
   const [logo, setLogo] = useState<LogoState>(
     profile.logo ? { kind: "saved", id: profile.logo.id } : { kind: "none" },
   );
@@ -143,6 +165,9 @@ export function CompanyProfileForm({
     chequesInHandId !== (profile.defaultChequesInHandAccountId ?? null) ||
     pettyCashId !== (profile.defaultPettyCashAccountId ?? null) ||
     allowNegativeStock !== (profile.allowNegativeStock ?? false) ||
+    PRINT_TYPES.some(
+      (type) => printDefaults[type] !== profile.printDefaults?.[type],
+    ) ||
     COMPANY_TEXT_FIELDS.some((field) => values[field] !== baseline[field]);
 
   function set(field: CompanyTextField, value: string) {
@@ -196,6 +221,7 @@ export function CompanyProfileForm({
           logoFileRef,
           allowSelfApproval: profile.allowSelfApproval ?? false,
           allowNegativeStock,
+          printDefaults,
           defaultCashInHandAccountId: cashInHandId,
           defaultChequesInHandAccountId: chequesInHandId,
           defaultPettyCashAccountId: pettyCashId,
@@ -437,6 +463,66 @@ export function CompanyProfileForm({
             <FieldError
               id="company-referenceReceiptHeaderText-error"
               message={fieldErrors.referenceReceiptHeaderText}
+            />
+            <Label htmlFor="company-nonVatHeaderText">
+              Non-VAT invoice header text (optional)
+            </Label>
+            <Textarea
+              id="company-nonVatHeaderText"
+              value={values.nonVatHeaderText}
+              onChange={(event) => set("nonVatHeaderText", event.target.value)}
+              maxLength={500}
+              aria-invalid={Boolean(fieldErrors.nonVatHeaderText)}
+            />
+            <p className="text-muted-foreground text-xs">
+              Printed at the top of a non-VAT invoice. Blank prints no company
+              details.
+            </p>
+            <FieldError
+              id="company-nonVatHeaderText-error"
+              message={fieldErrors.nonVatHeaderText}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Print defaults</CardTitle>
+            <CardDescription>
+              Paper size each document type starts with. Anyone can pick another
+              size when printing.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            {PRINT_TYPES.map((type) => (
+              <div key={type} className="space-y-2">
+                <Label htmlFor={`company-print-${type}`}>
+                  {PRINT_TYPE_LABELS[type]}
+                </Label>
+                <Select
+                  value={printDefaults[type] ?? null}
+                  onValueChange={(value) =>
+                    isPrintSize(value) &&
+                    setPrintDefaults((prev) => ({ ...prev, [type]: value }))
+                  }
+                  items={PRINT_SIZE_LABELS}
+                >
+                  <SelectTrigger id={`company-print-${type}`} className="w-40">
+                    <SelectValue placeholder="Default" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PRINT_SIZES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {PRINT_SIZE_LABELS[value]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ))}
+            <FieldError
+              id="company-printDefaults-error"
+              message={fieldErrors.printDefaults}
             />
           </CardContent>
         </Card>

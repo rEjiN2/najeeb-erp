@@ -4,8 +4,8 @@ import { apiSend } from "@/lib/api";
 import type { MutationResult } from "@/lib/mutation";
 import { runMutation } from "@/lib/run-mutation";
 
-import { SALES_INVOICES_PATH, salesInvoicePath } from "./constants";
-import type { SalesInvoiceInput } from "./types";
+import { invoicePath, invoicesPath } from "./constants";
+import type { InvoiceKind, SalesInvoiceInput } from "./types";
 
 // Server Actions are public endpoints: the backend checks the sales-invoices
 // permissions, prices every line, checks stock and the credit limit. Its
@@ -29,6 +29,8 @@ function toBody(input: SalesInvoiceInput, withPayment: boolean) {
     ...(input.dueDate ? { dueDate: input.dueDate } : {}),
     remarks: input.remarks.trim() || null,
     lines: input.lines,
+    discountType: input.discountType,
+    discountValue: input.discountValue,
     ...(withPayment && pay && pay.amount > 0
       ? {
           payNow: {
@@ -56,11 +58,15 @@ function toBody(input: SalesInvoiceInput, withPayment: boolean) {
 
 export async function createSalesInvoice(
   input: SalesInvoiceInput,
+  kind: InvoiceKind = "tax",
 ): Promise<MutationResult> {
   return runMutation(
-    apiSend<Saved>("POST", "/sales-invoices", toBody(input, true)),
+    apiSend<Saved>("POST", "/sales-invoices", {
+      ...toBody(input, true),
+      ...(kind === "non_vat" ? { invoiceKind: kind } : {}),
+    }),
     {
-      returnTo: `${SALES_INVOICES_PATH}/new`,
+      returnTo: `${invoicesPath(kind)}/new`,
       forbiddenMessage: FORBIDDEN,
       successMessage: (saved) => `Sales invoice ${saved.voucherNo} saved`,
       getId: (saved) => saved._id,
@@ -73,6 +79,7 @@ export async function updateSalesInvoice(
   id: string,
   input: SalesInvoiceInput,
   changeNote: string,
+  kind: InvoiceKind = "tax",
 ): Promise<MutationResult> {
   const note = changeNote.trim();
   return runMutation(
@@ -81,7 +88,7 @@ export async function updateSalesInvoice(
       ...(note ? { changeNote: note } : {}),
     }),
     {
-      returnTo: salesInvoicePath(id),
+      returnTo: invoicePath(kind, id),
       forbiddenMessage: FORBIDDEN,
       successMessage: (saved) => `Sales invoice ${saved.voucherNo} saved`,
       getId: (saved) => saved._id,
@@ -94,12 +101,27 @@ export async function cancelSalesInvoice(
   id: string,
   reason: string,
 ): Promise<MutationResult> {
+  return cancel(id, reason, "tax");
+}
+
+export async function cancelNonVatInvoice(
+  id: string,
+  reason: string,
+): Promise<MutationResult> {
+  return cancel(id, reason, "non_vat");
+}
+
+async function cancel(
+  id: string,
+  reason: string,
+  kind: InvoiceKind,
+): Promise<MutationResult> {
   return runMutation(
     apiSend<Saved>("POST", `/sales-invoices/${encodeURIComponent(id)}/cancel`, {
       reason: reason.trim(),
     }),
     {
-      returnTo: salesInvoicePath(id),
+      returnTo: invoicePath(kind, id),
       forbiddenMessage: FORBIDDEN,
       successMessage: (saved) => `Sales invoice ${saved.voucherNo} cancelled`,
     },

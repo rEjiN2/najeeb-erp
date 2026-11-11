@@ -1,3 +1,5 @@
+import type { PrintSize, PrintType } from "@/features/vouchers/print-sizes";
+
 // Mirrors the backend's company module (company.service.ts CompanySettingsView,
 // dto/update-company-settings.dto.ts). Dates arrive as ISO strings.
 
@@ -15,6 +17,7 @@ export const COMPANY_TEXT_FIELDS = [
   "currencyCode",
   "receiptFooterText",
   "referenceReceiptHeaderText",
+  "nonVatHeaderText",
 ] as const;
 export type CompanyTextField = (typeof COMPANY_TEXT_FIELDS)[number];
 
@@ -31,6 +34,8 @@ export interface CompanyProfile extends Record<
   allowSelfApproval: boolean;
   /** Stock postings may take a product+location below zero. Off by default. */
   allowNegativeStock?: boolean;
+  /** Default print size per document type. */
+  printDefaults?: Partial<Record<PrintType, PrintSize>>;
   /** Handover defaults: where cash (cash/wallet) and cheques are received. */
   defaultCashInHandAccountId: string | null;
   defaultChequesInHandAccountId: string | null;
@@ -46,6 +51,7 @@ export type CompanyProfileInput = Record<CompanyTextField, string> & {
   /** Sent back unchanged: the PUT turns an omitted one off. */
   allowSelfApproval: boolean;
   allowNegativeStock: boolean;
+  printDefaults: Partial<Record<PrintType, PrintSize>>;
   defaultCashInHandAccountId: string | null;
   defaultChequesInHandAccountId: string | null;
   defaultPettyCashAccountId: string | null;

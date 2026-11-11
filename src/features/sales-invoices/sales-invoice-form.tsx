@@ -62,13 +62,18 @@ import type { MutationResult } from "@/lib/mutation";
 import { cn } from "@/lib/utils";
 
 import { createSalesInvoice, updateSalesInvoice } from "./actions";
-import { SALES_INVOICES_PATH, salesInvoicePath } from "./constants";
+import { invoicePath, invoicesPath } from "./constants";
 import {
   searchCustomers,
   searchSaleProducts,
   type SaleProductOption,
 } from "./search";
-import type { SalesInvoiceInput, SalesInvoiceLine } from "./types";
+import type {
+  DiscountType,
+  InvoiceKind,
+  SalesInvoiceInput,
+  SalesInvoiceLine,
+} from "./types";
 
 interface DraftLine {
   key: string;
@@ -79,7 +84,26 @@ interface DraftLine {
   qty: string;
   rate: string;
   discount: string;
+  discountType: DiscountType;
   vatRate: string;
+}
+
+/** POST /sales-invoices/preview: what a save would store. */
+interface PreviewResult {
+  lines: {
+    discountAmount: number;
+    taxable: number;
+    vat: number;
+    net: number;
+  }[];
+  totals: {
+    gross: number;
+    lineDiscounts: number;
+    invoiceDiscount: number;
+    taxable: number;
+    tax: number;
+    net: number;
+  };
 }
 
 /** Per product: stock tracked (stock/bundle) and on hand at the location;
@@ -119,10 +143,65 @@ function addDays(day: string, days: number): string {
     .slice(0, 10);
 }
 
-/** Live pricing, as the backend does it: amount = qty x rate - discount. */
+/** Amount | % toggle beside a discount input. */
+function DiscountField({
+  label,
+  value,
+  type,
+  onValue,
+  onType,
+}: {
+  label: string;
+  value: string;
+  type: DiscountType;
+  onValue: (value: string) => void;
+  onType: (type: DiscountType) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <Input
+        aria-label={label}
+        type="number"
+        inputMode="decimal"
+        min={0}
+        step="0.01"
+        value={value}
+        onChange={(event) => onValue(event.target.value)}
+        placeholder="0"
+        className="min-w-0 text-right font-mono"
+      />
+      <div
+        role="group"
+        aria-label={`${label} type`}
+        className="flex shrink-0 overflow-hidden rounded-[5px] border text-xs"
+      >
+        {(["amount", "percent"] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={type === option}
+            onClick={() => onType(option)}
+            className={cn(
+              "h-9 px-2",
+              type === option
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground",
+            )}
+          >
+            {option === "amount" ? "AED" : "%"}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Live pricing while the preview loads: amount = qty x rate - discount. */
 function priced(line: DraftLine) {
   const gross = round2(num(line.qty, QTY) * num(line.rate, RATE));
-  const discount = num(line.discount, MONEY);
+  const value = num(line.discount, MONEY);
+  const discount =
+    line.discountType === "percent" ? round2((gross * value) / 100) : value;
   const amount = round2(gross - discount);
   const vat = round2((amount * num(line.vatRate, MONEY)) / 100);
   return { gross, discount, amount, vat, net: round2(amount + vat) };
@@ -135,6 +214,9 @@ function lineError(line: DraftLine): string | null {
   if (!RATE.test(line.rate.trim())) return "Enter a rate, up to 4 decimals.";
   if (line.discount.trim() && !MONEY.test(line.discount.trim())) {
     return "Discount must be 0 or more, up to 2 decimals.";
+  }
+  if (line.discountType === "percent" && Number(line.discount) > 100) {
+    return "A percent discount can't be above 100.";
   }
   if (!MONEY.test(line.vatRate.trim()) || Number(line.vatRate) > 100) {
     return "VAT % must be between 0 and 100.";
@@ -161,6 +243,8 @@ async function stockOf(
 }
 
 interface SalesInvoiceFormProps {
+  /** non_vat: no VAT, plain invoice (needs non-vat-invoices permissions). */
+  kind?: InvoiceKind;
   today: string;
   /** Active warehouses, stores and vans the user may sell from. */
   locations: StockLocation[];
@@ -175,6 +259,8 @@ interface SalesInvoiceFormProps {
   canOverridePrice: boolean;
   /** sales:discount — shows the discount column. */
   canDiscount: boolean;
+  /** The role cap on the total discount, %; null = unlimited. */
+  maxDiscountPercent: number | null;
   /** stock:read — shows what's on hand and blocks selling more. */
   canReadStock: boolean;
   /** Accounts Pay now can receive into (scoped users: their allowed ones). */
@@ -191,10 +277,13 @@ interface SalesInvoiceFormProps {
     dueDate: string;
     remarks: string;
     lines: SalesInvoiceLine[];
+    discountType: DiscountType;
+    discountValue: number;
   };
 }
 
 export function SalesInvoiceForm({
+  kind = "tax",
   today,
   locations,
   canAddCustomer,
@@ -203,11 +292,13 @@ export function SalesInvoiceForm({
   canSelectCollector,
   canOverridePrice,
   canDiscount,
+  maxDiscountPercent,
   canReadStock,
   payAccounts,
   existing,
 }: SalesInvoiceFormProps) {
   const router = useRouter();
+  const nonVat = kind === "non_vat";
   const [date, setDate] = useState(existing?.date.slice(0, 10) ?? today);
   const [customer, setCustomer] = useState<{
     id: string;
@@ -238,10 +329,19 @@ export function SalesInvoiceForm({
       unit: line.unit,
       qty: String(line.qty),
       rate: String(line.rate),
-      discount: line.discount ? String(line.discount) : "",
+      discount: String(line.discountValue ?? line.discount ?? "") || "",
+      discountType: line.discountType ?? "amount",
       vatRate: String(line.vatRate),
     })),
   );
+  const [discountType, setDiscountType] = useState<DiscountType>(
+    existing?.discountType ?? "amount",
+  );
+  const [discountValue, setDiscountValue] = useState(
+    existing?.discountValue ? String(existing.discountValue) : "",
+  );
+  const [preview, setPreview] = useState<PreviewResult | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [stock, setStock] = useState<Record<string, StockInfo>>({});
 
   const firstAccount = (method: PaymentMethod) =>
@@ -341,19 +441,101 @@ export function SalesInvoiceForm({
     return `Only ${formatQty(Math.max(available, 0))}${line.unit ? ` ${line.unit}` : ""} available at ${location?.name ?? "this location"}.`;
   };
 
-  const totals = lines.reduce(
-    (sum, line) => {
-      const p = priced(line);
-      return {
-        gross: sum.gross + p.gross,
-        discount: sum.discount + p.discount,
-        taxable: sum.taxable + p.amount,
-        tax: sum.tax + p.vat,
-        net: sum.net + p.net,
-      };
-    },
-    { gross: 0, discount: 0, taxable: 0, tax: 0, net: 0 },
-  );
+  const invoiceDiscountText = discountValue.trim();
+  const invoiceDiscountBad =
+    invoiceDiscountText !== "" &&
+    (!MONEY.test(invoiceDiscountText) ||
+      (discountType === "percent" && Number(invoiceDiscountText) > 100));
+  const previewBody =
+    lines.length > 0 &&
+    !invoiceDiscountBad &&
+    !lines.some((line) => lineError(line) !== null)
+      ? {
+          lines: lines.map((line) => ({
+            productId: line.productId,
+            qty: Number(line.qty),
+            rate: Number(line.rate),
+            discountType: line.discountType,
+            discountValue: num(line.discount, MONEY),
+            vatRate: Number(line.vatRate),
+          })),
+          discountType,
+          discountValue: num(discountValue, MONEY),
+          ...(nonVat ? { invoiceKind: kind } : {}),
+        }
+      : null;
+  const previewKey = previewBody ? JSON.stringify(previewBody) : null;
+  // Debounced: the backend prices it, so rounding and limits match a save.
+  useEffect(() => {
+    if (!previewKey) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const result = await browserApi<PreviewResult>(
+          "/sales-invoices/preview",
+          {
+            method: "POST",
+            body: JSON.parse(previewKey),
+            signal: controller.signal,
+          },
+        );
+        if (result.ok) {
+          setPreview(result.data);
+          setPreviewError(null);
+        } else {
+          setPreview(null);
+          setPreviewError(
+            result.messages[0] ?? "Couldn't check the totals just now.",
+          );
+        }
+      } catch {
+        // Aborted by a newer edit.
+      }
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [previewKey]);
+  const live =
+    previewKey && preview?.lines.length === lines.length ? preview : null;
+  const shownError = previewKey ? previewError : null;
+  const lineView = (line: DraftLine, index: number) => {
+    const row = live?.lines[index];
+    if (row) return { amount: row.taxable, vat: row.vat, net: row.net };
+    const p = priced(line);
+    return { amount: p.amount, vat: p.vat, net: p.net };
+  };
+  const totals = live
+    ? {
+        gross: live.totals.gross,
+        discount: live.totals.lineDiscounts,
+        invoiceDiscount: live.totals.invoiceDiscount,
+        taxable: live.totals.taxable,
+        tax: live.totals.tax,
+        net: live.totals.net,
+      }
+    : lines.reduce(
+        (sum, line) => {
+          const p = priced(line);
+          return {
+            gross: sum.gross + p.gross,
+            discount: sum.discount + p.discount,
+            invoiceDiscount: 0,
+            taxable: sum.taxable + p.amount,
+            tax: sum.tax + p.vat,
+            net: sum.net + p.net,
+          };
+        },
+        {
+          gross: 0,
+          discount: 0,
+          invoiceDiscount: 0,
+          taxable: 0,
+          tax: 0,
+          net: 0,
+        },
+      );
   const net = round2(totals.net);
 
   const paying = !existing && (payNow || cashCustomer);
@@ -375,9 +557,9 @@ export function SalesInvoiceForm({
   })();
 
   const { byRow, general } = rowErrorsOf(serverErrors);
-  const hasLineErrors = lines.some(
-    (line) => lineError(line) !== null || stockError(line) !== null,
-  );
+  const hasLineErrors =
+    invoiceDiscountBad ||
+    lines.some((line) => lineError(line) !== null || stockError(line) !== null);
   const methodAccounts = payAccounts.filter((account) =>
     METHOD_ACCOUNT_TYPES[method].includes(account.type),
   );
@@ -420,7 +602,8 @@ export function SalesInvoiceForm({
         qty: "",
         rate: String(option.salePrice),
         discount: "",
-        vatRate: String(option.vatRate),
+        discountType: "amount",
+        vatRate: nonVat ? "0" : String(option.vatRate),
       },
     ]);
     touch();
@@ -481,9 +664,12 @@ export function SalesInvoiceForm({
             productId: line.productId,
             qty: Number(line.qty),
             rate: Number(line.rate),
-            discount: num(line.discount, MONEY),
+            discountType: line.discountType,
+            discountValue: num(line.discount, MONEY),
             vatRate: Number(line.vatRate),
           })),
+          discountType,
+          discountValue: num(discountValue, MONEY),
           payNow: paying
             ? {
                 method,
@@ -498,8 +684,8 @@ export function SalesInvoiceForm({
           acknowledgeCredit,
         };
         const result = existing
-          ? await updateSalesInvoice(existing.id, input, changeNote)
-          : await createSalesInvoice(input);
+          ? await updateSalesInvoice(existing.id, input, changeNote, kind)
+          : await createSalesInvoice(input, kind);
         if (!result) return; // Redirected to sign in.
         if (!result.ok) {
           const ask = result.messages.find((m) =>
@@ -515,7 +701,7 @@ export function SalesInvoiceForm({
         setLeaving(true);
         const id = result.id ?? existing?.id;
         router.push(
-          id ? `${salesInvoicePath(id)}?saved=1` : SALES_INVOICES_PATH,
+          id ? `${invoicePath(kind, id)}?saved=1` : invoicesPath(kind),
         );
       } catch {
         setServerErrors([
@@ -526,28 +712,33 @@ export function SalesInvoiceForm({
   }
 
   const backHref = existing
-    ? salesInvoicePath(existing.id)
-    : SALES_INVOICES_PATH;
+    ? invoicePath(kind, existing.id)
+    : invoicesPath(kind);
   const required = <span className="text-destructive">*</span>;
   const fieldError = (show: boolean, message: string) =>
     showErrors && show ? (
       <p className="text-destructive text-sm">{message}</p>
     ) : null;
-  const colCount = canDiscount ? 10 : 9;
+  const colCount = (canDiscount ? 10 : 9) - (nonVat ? 2 : 0);
 
   return (
     <div className="space-y-6">
       <VoucherToolbar
         title={
           existing
-            ? `Edit Sales Invoice ${existing.voucherNo}`
-            : "New Sales Invoice"
+            ? `Edit ${nonVat ? "Non-VAT" : "Sales"} Invoice ${existing.voucherNo}`
+            : nonVat
+              ? "New Non-VAT Invoice"
+              : "New Sales Invoice"
         }
-        description="A sale: the products leave the location's stock and the customer owes, or pays, the net total."
+        description={`A sale: the products leave the location's stock and the customer owes, or pays, the ${nonVat ? "total" : "net total"}.`}
         back={
           existing
             ? { href: backHref, label: existing.voucherNo }
-            : { href: SALES_INVOICES_PATH, label: "Sales Invoices" }
+            : {
+                href: invoicesPath(kind),
+                label: nonVat ? "Non-VAT Invoices" : "Sales Invoices",
+              }
         }
         actions={
           <>
@@ -705,7 +896,7 @@ export function SalesInvoiceForm({
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="overflow-x-auto rounded-lg border">
-            <Table className={canDiscount ? "min-w-[980px]" : "min-w-[860px]"}>
+            <Table className={canDiscount ? "min-w-[1100px]" : "min-w-[860px]"}>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">#</TableHead>
@@ -713,12 +904,18 @@ export function SalesInvoiceForm({
                   <TableHead className="w-28 text-right">Qty</TableHead>
                   <TableHead className="w-32 text-right">Rate</TableHead>
                   {canDiscount ? (
-                    <TableHead className="w-28 text-right">Discount</TableHead>
+                    <TableHead className="w-44 text-right">Discount</TableHead>
                   ) : null}
-                  <TableHead className="w-24 text-right">VAT %</TableHead>
+                  {nonVat ? null : (
+                    <TableHead className="w-24 text-right">VAT %</TableHead>
+                  )}
                   <TableHead className="w-28 text-right">Amount</TableHead>
-                  <TableHead className="w-24 text-right">VAT</TableHead>
-                  <TableHead className="w-28 text-right">Net</TableHead>
+                  {nonVat ? null : (
+                    <TableHead className="w-24 text-right">VAT</TableHead>
+                  )}
+                  <TableHead className="w-28 text-right">
+                    {nonVat ? "Total" : "Net"}
+                  </TableHead>
                   <TableHead className="w-10">
                     <span className="sr-only">Remove</span>
                   </TableHead>
@@ -726,7 +923,7 @@ export function SalesInvoiceForm({
               </TableHeader>
               <TableBody>
                 {lines.map((line, index) => {
-                  const p = priced(line);
+                  const p = lineView(line, index);
                   const available = availableOf(line.productId);
                   const rowErrors = [
                     ...(showErrors && lineError(line)
@@ -737,7 +934,7 @@ export function SalesInvoiceForm({
                   ];
                   const label = line.name ?? "product";
                   const numberInput = (
-                    field: "qty" | "rate" | "discount" | "vatRate",
+                    field: "qty" | "rate" | "vatRate",
                     step: string,
                     aria: string,
                     readOnly = false,
@@ -803,23 +1000,37 @@ export function SalesInvoiceForm({
                       </TableCell>
                       {canDiscount ? (
                         <TableCell className="align-top">
-                          {numberInput("discount", "0.01", "Discount")}
+                          <DiscountField
+                            label={`Discount for ${label}`}
+                            value={line.discount}
+                            type={line.discountType}
+                            onValue={(value) =>
+                              update(line.key, { discount: value })
+                            }
+                            onType={(type) =>
+                              update(line.key, { discountType: type })
+                            }
+                          />
                         </TableCell>
                       ) : null}
-                      <TableCell className="align-top">
-                        {numberInput(
-                          "vatRate",
-                          "0.01",
-                          "VAT %",
-                          !canOverridePrice,
-                        )}
-                      </TableCell>
+                      {nonVat ? null : (
+                        <TableCell className="align-top">
+                          {numberInput(
+                            "vatRate",
+                            "0.01",
+                            "VAT %",
+                            !canOverridePrice,
+                          )}
+                        </TableCell>
+                      )}
                       <TableCell className="pt-4 text-right align-top font-mono text-sm tabular-nums">
                         {formatAmount(p.amount)}
                       </TableCell>
-                      <TableCell className="pt-4 text-right align-top font-mono text-sm tabular-nums">
-                        {formatAmount(p.vat)}
-                      </TableCell>
+                      {nonVat ? null : (
+                        <TableCell className="pt-4 text-right align-top font-mono text-sm tabular-nums">
+                          {formatAmount(p.vat)}
+                        </TableCell>
+                      )}
                       <TableCell className="pt-4 text-right align-top font-mono text-sm font-medium tabular-nums">
                         {formatAmount(p.net)}
                       </TableCell>
@@ -872,13 +1083,14 @@ export function SalesInvoiceForm({
                 </p>
               ) : null}
             </div>
-            <dl className="w-full space-y-1 text-sm sm:w-72">
+            <dl className="w-full space-y-1 text-sm sm:w-80">
               {(
                 [
                   ["Gross", totals.gross],
-                  ["Discount", totals.discount],
-                  ["Taxable", totals.taxable],
-                  ["Tax", totals.tax],
+                  [
+                    canDiscount ? "Line discounts" : "Discount",
+                    totals.discount,
+                  ],
                 ] as const
               ).map(([label, value]) => (
                 <div key={label} className="flex justify-between">
@@ -888,8 +1100,61 @@ export function SalesInvoiceForm({
                   </dd>
                 </div>
               ))}
+              {canDiscount ? (
+                <div className="space-y-1 py-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-muted-foreground">Invoice discount</dt>
+                    <dd className="w-44">
+                      <DiscountField
+                        label="Invoice discount"
+                        value={discountValue}
+                        type={discountType}
+                        onValue={(value) => {
+                          setDiscountValue(value);
+                          touch();
+                        }}
+                        onType={(type) => {
+                          setDiscountType(type);
+                          touch();
+                        }}
+                      />
+                    </dd>
+                  </div>
+                  <p className="text-muted-foreground text-right text-xs">
+                    = {formatAmount(totals.invoiceDiscount)}
+                    {maxDiscountPercent !== null
+                      ? ` · your role allows up to ${maxDiscountPercent}% in total`
+                      : ""}
+                  </p>
+                  {invoiceDiscountBad ? (
+                    <p className="text-destructive text-right text-xs">
+                      Enter 0 or more, up to 2 decimals (% up to 100).
+                    </p>
+                  ) : null}
+                  {shownError ? (
+                    <p className="text-destructive text-right text-xs">
+                      {shownError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+              {(
+                [
+                  ["Taxable", totals.taxable],
+                  ["Tax", totals.tax],
+                ] as const
+              )
+                .filter(() => !nonVat)
+                .map(([label, value]) => (
+                  <div key={label} className="flex justify-between">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="font-mono tabular-nums">
+                      {formatAmount(value)}
+                    </dd>
+                  </div>
+                ))}
               <div className="flex justify-between border-t pt-1 text-base font-semibold">
-                <dt>Net Total (AED)</dt>
+                <dt>{nonVat ? "Total (AED)" : "Net Total (AED)"}</dt>
                 <dd className="font-mono tabular-nums">{formatAmount(net)}</dd>
               </div>
             </dl>

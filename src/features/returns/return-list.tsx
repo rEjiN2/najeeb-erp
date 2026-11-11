@@ -397,6 +397,7 @@ export function ReturnList({
                             >
                               <Printer /> Print
                             </DropdownMenuItem>
+                            {pdf.sizeMenu}
                             <DropdownMenuItem onClick={openActivity}>
                               <History /> Activity &amp; Comments
                             </DropdownMenuItem>

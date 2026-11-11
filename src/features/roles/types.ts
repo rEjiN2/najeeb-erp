@@ -22,6 +22,8 @@ export interface Role {
   description: string | null;
   permissions: string[];
   dataScope: DataScope;
+  /** Highest total sales discount, % of gross; null = unlimited. */
+  maxDiscountPercent?: number | null;
   /** Managed by the system (the seeded admin): can't be edited or deleted. */
   isSystem: boolean;
   /** Users holding this role, inactive ones included. */
@@ -34,4 +36,6 @@ export interface RoleInput {
   description: string;
   dataScope: DataScope;
   permissions: string[];
+  /** Blank = unlimited. */
+  maxDiscountPercent: string;
 }

@@ -24,12 +24,14 @@ export async function proxyVoucherPdf(
     fallbackName: string;
   },
 ): Promise<Response> {
-  const download = new URL(request.url).searchParams.get("download") === "1";
+  const params = new URL(request.url).searchParams;
+  const download = params.get("download") === "1";
+  const size = params.get("size");
 
   let upstream: Response;
   try {
     upstream = await apiFetchRaw(
-      `${backendPath}/${encodeURIComponent(id)}/pdf`,
+      `${backendPath}/${encodeURIComponent(id)}/pdf${size ? `?size=${encodeURIComponent(size)}` : ""}`,
     );
   } catch {
     return Response.json(

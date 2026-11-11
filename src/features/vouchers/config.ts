@@ -1,6 +1,7 @@
 import type { PartyKind } from "@/features/parties/types";
 
 import type { StatusFilter } from "./filters";
+import type { PrintSize, PrintType } from "./print-sizes";
 
 /**
  * Everything that differs between cash/bank voucher screens — the list,
@@ -14,6 +15,8 @@ export interface VoucherConfig {
   pdfApiBase: string;
   /** Fallback PDF filename when the backend sends none. */
   pdfFilename: string;
+  /** Which Company "Print defaults" entry presets the size; "other" if omitted. */
+  printType?: PrintType;
   /** Entity type in audit logs, comments and the activity timeline. */
   entityType: string;
 
@@ -115,8 +118,13 @@ export function voucherPdfUrl(
   config: VoucherConfig,
   id: string,
   download = false,
+  size?: PrintSize | null,
 ): string {
-  return `${config.pdfApiBase}/${encodeURIComponent(id)}/pdf${download ? "?download=1" : ""}`;
+  const query = new URLSearchParams();
+  if (download) query.set("download", "1");
+  if (size) query.set("size", size);
+  const search = query.toString();
+  return `${config.pdfApiBase}/${encodeURIComponent(id)}/pdf${search ? `?${search}` : ""}`;
 }
 
 /** What the signed-in user may do with a voucher type. Reading is implied:

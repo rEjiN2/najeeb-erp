@@ -19,11 +19,12 @@ import {
 export async function saveCompanyProfile(
   input: CompanyProfileInput,
 ): Promise<MutationResult> {
-  const body: Record<string, string | boolean | null> = {};
+  const body: Record<string, unknown> = {};
   for (const field of COMPANY_TEXT_FIELDS) body[field] = input[field];
   body.logoFileRef = input.logoFileRef;
   body.allowSelfApproval = input.allowSelfApproval;
   body.allowNegativeStock = input.allowNegativeStock;
+  body.printDefaults = input.printDefaults;
   body.defaultCashInHandAccountId = input.defaultCashInHandAccountId;
   body.defaultChequesInHandAccountId = input.defaultChequesInHandAccountId;
   body.defaultPettyCashAccountId = input.defaultPettyCashAccountId;

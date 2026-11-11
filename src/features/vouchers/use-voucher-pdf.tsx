@@ -18,6 +18,12 @@ import { readErrorMessages } from "@/lib/api-types";
 import { redirectToLogin } from "@/lib/browser-api";
 
 import { voucherPdfUrl, type VoucherConfig } from "./config";
+import {
+  PrintSizeMenu,
+  PrintSizeSelect,
+  usePrintSize,
+} from "./print-size-control";
+import type { PrintSize } from "./print-sizes";
 
 type PdfResult =
   { ok: true; blob: Blob; filename: string } | { ok: false; message: string };
@@ -26,11 +32,12 @@ async function fetchPdf(
   config: VoucherConfig,
   id: string,
   download: boolean,
+  size: PrintSize | null,
 ): Promise<PdfResult> {
   let response: Response;
   try {
     // Same-origin route handler that streams the backend PDF (app/api/...).
-    response = await fetch(voucherPdfUrl(config, id, download), {
+    response = await fetch(voucherPdfUrl(config, id, download, size), {
       cache: "no-store",
     });
   } catch {
@@ -88,6 +95,7 @@ export function useVoucherPdf(
   config: VoucherConfig,
   { onPrinted }: { onPrinted?: () => void } = {},
 ) {
+  const { size, setSize } = usePrintSize(config.printType ?? "other");
   const [busy, setBusy] = useState<"print" | "download" | null>(null);
   const [blocked, setBlocked] = useState<{
     id: string;
@@ -106,7 +114,7 @@ export function useVoucherPdf(
     win.document.body.textContent = `Preparing ${voucherNo}…`;
 
     setBusy("print");
-    const result = await fetchPdf(config, id, false);
+    const result = await fetchPdf(config, id, false, size);
     setBusy(null);
     if (!result.ok) {
       win.close();
@@ -143,7 +151,7 @@ export function useVoucherPdf(
 
   async function download(id: string, voucherNo: string) {
     setBusy("download");
-    const result = await fetchPdf(config, id, true);
+    const result = await fetchPdf(config, id, true, size);
     setBusy(null);
     if (!result.ok) {
       toast.error(`Couldn't download ${voucherNo}`, {
@@ -182,7 +190,7 @@ export function useVoucherPdf(
           <AlertDialogCancel>Close</AlertDialogCancel>
           {blocked ? (
             <a
-              href={voucherPdfUrl(config, blocked.id)}
+              href={voucherPdfUrl(config, blocked.id, false, size)}
               target="_blank"
               rel="noopener"
               className={buttonVariants()}
@@ -199,5 +207,8 @@ export function useVoucherPdf(
     </AlertDialog>
   );
 
-  return { print, download, busy, fallback };
+  const sizeSelect = <PrintSizeSelect size={size} onChange={setSize} />;
+  const sizeMenu = <PrintSizeMenu size={size} onChange={setSize} />;
+
+  return { print, download, busy, fallback, sizeSelect, sizeMenu };
 }

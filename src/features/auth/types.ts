@@ -19,6 +19,8 @@ export interface AuthUser {
     name: string;
     type: string;
   }[];
+  /** Highest total sales discount, % of gross; null = unlimited. */
+  maxDiscountPercent?: number | null;
   /** Stock locations an "own"-scoped user sees stock for. */
   allowedLocationIds?: string[];
 }

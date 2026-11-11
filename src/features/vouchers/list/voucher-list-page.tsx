@@ -295,6 +295,7 @@ export function VoucherListPage({
             canCancel={access.canCancel}
             busy={isNavigating}
             onPrint={(row) => void pdf.print(row.id, row.voucherNo)}
+            printSizeMenu={pdf.sizeMenu}
             onActivity={(row) =>
               setActivityTarget({
                 entityId: row.id,

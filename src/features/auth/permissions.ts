@@ -33,6 +33,7 @@ export const PERMISSIONS = {
   STOCK_VIEW_SYSTEM_QTY: "stock:view-system-qty",
   PURCHASE_INVOICES_READ: "purchase-invoices:read",
   SALES_INVOICES_READ: "sales-invoices:read",
+  NON_VAT_INVOICES_READ: "non-vat-invoices:read",
   SALES_RETURNS_READ: "sales-returns:read",
   PURCHASE_RETURNS_READ: "purchase-returns:read",
   /** Change a sales line's rate (and VAT %) from the product's. */

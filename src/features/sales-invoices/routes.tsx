@@ -4,7 +4,11 @@ import { notFound } from "next/navigation";
 
 import { VoucherToolbar } from "@/components/voucher/voucher-toolbar";
 import { PERMISSIONS } from "@/features/auth/permissions";
-import { hasPermission, isOwnScope } from "@/features/auth/session";
+import {
+  getServerSession,
+  hasPermission,
+  isOwnScope,
+} from "@/features/auth/session";
 import {
   CASH_RECEIPT_CONFIG,
   NEW_CASH_RECEIPT_PATH,
@@ -33,40 +37,44 @@ import {
 } from "@/features/vouchers/voucher-states";
 import { uaeToday } from "@/lib/datetime";
 
-import { cancelSalesInvoice } from "./actions";
+import { cancelNonVatInvoice, cancelSalesInvoice } from "./actions";
 import { getSalesInvoice, getSalesInvoices } from "./api";
-import {
-  SALES_INVOICE_CONFIG as config,
-  SALES_INVOICES_PATH,
-  salesInvoicePath,
-} from "./constants";
+import { invoiceConfig, invoicePath, invoicesPath } from "./constants";
 import { parseSalesInvoiceFilters, toSalesInvoiceSearch } from "./filters";
 import { SalesInvoiceForm } from "./sales-invoice-form";
 import { SalesInvoiceList } from "./sales-invoice-list";
+import type { InvoiceKind } from "./types";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const header = (title: string) => (
+const header = (title: string, kind: InvoiceKind) => (
   <VoucherToolbar
     title={title}
-    back={{ href: SALES_INVOICES_PATH, label: config.title }}
+    back={{ href: invoicesPath(kind), label: invoiceConfig(kind).title }}
   />
 );
 
 /** Locations, Sold By choices, Pay now accounts and what the user may change. */
 async function loadFormProps() {
-  const [locations, formData, canOverridePrice, canDiscount, canReadStock] =
-    await Promise.all([
-      getVisibleStockLocations(),
-      // Pay now posts a receipt: same accounts and collectors as one.
-      loadVoucherFormData({
-        config: CASH_RECEIPT_CONFIG,
-        getHeaderAccounts: CASH_RECEIPTS_MODULE.api.getHeaderAccounts,
-      }),
-      hasPermission(PERMISSIONS.SALES_OVERRIDE_PRICE),
-      hasPermission(PERMISSIONS.SALES_DISCOUNT),
-      hasPermission(PERMISSIONS.STOCK_READ),
-    ]);
+  const [
+    locations,
+    formData,
+    canOverridePrice,
+    canDiscount,
+    canReadStock,
+    session,
+  ] = await Promise.all([
+    getVisibleStockLocations(),
+    // Pay now posts a receipt: same accounts and collectors as one.
+    loadVoucherFormData({
+      config: CASH_RECEIPT_CONFIG,
+      getHeaderAccounts: CASH_RECEIPTS_MODULE.api.getHeaderAccounts,
+    }),
+    hasPermission(PERMISSIONS.SALES_OVERRIDE_PRICE),
+    hasPermission(PERMISSIONS.SALES_DISCOUNT),
+    hasPermission(PERMISSIONS.STOCK_READ),
+    getServerSession(),
+  ]);
   if (!locations.ok) return locations;
   if (!formData.ok) return formData;
   const data = formData.data;
@@ -81,6 +89,7 @@ async function loadFormProps() {
       canSelectCollector: data.canSelectCollector,
       canOverridePrice,
       canDiscount,
+      maxDiscountPercent: session?.user.maxDiscountPercent ?? null,
       canReadStock,
       payAccounts: data.headerAccounts,
     },
@@ -89,13 +98,16 @@ async function loadFormProps() {
 
 export async function SalesInvoiceListRoute({
   searchParams,
+  kind = "tax",
 }: {
   searchParams: SearchParams;
+  kind?: InvoiceKind;
 }) {
+  const config = invoiceConfig(kind);
   const filters = parseSalesInvoiceFilters(searchParams);
   const scoped = await isOwnScope();
   const [page, access, locations, customerName, users] = await Promise.all([
-    getSalesInvoices(filters),
+    getSalesInvoices(filters, kind),
     getVoucherAccess(config),
     getVisibleStockLocations(),
     getPartyName(filters.customerId),
@@ -105,14 +117,15 @@ export async function SalesInvoiceListRoute({
     return (
       <LoadFailure
         failure={page}
-        returnTo={`${SALES_INVOICES_PATH}${toSalesInvoiceSearch(filters)}`}
-        subject="sales invoices"
+        returnTo={`${invoicesPath(kind)}${toSalesInvoiceSearch(filters)}`}
+        subject={config.nounPlural}
         header={<VoucherListHeading config={config} />}
       />
     );
   }
   return (
     <SalesInvoiceList
+      kind={kind}
       page={page.data}
       filters={filters}
       access={access}
@@ -123,8 +136,13 @@ export async function SalesInvoiceListRoute({
   );
 }
 
-export async function SalesInvoiceNewRoute() {
-  const title = "New Sales Invoice";
+export async function SalesInvoiceNewRoute({
+  kind = "tax",
+}: {
+  kind?: InvoiceKind;
+}) {
+  const config = invoiceConfig(kind);
+  const title = `New ${config.singular}`;
   if (!(await getVoucherAccess(config)).canCreate) {
     return <ManageForbidden config={config} title={title} action="create" />;
   }
@@ -133,22 +151,25 @@ export async function SalesInvoiceNewRoute() {
     return (
       <LoadFailure
         failure={props}
-        returnTo={`${SALES_INVOICES_PATH}/new`}
-        subject="the sales invoice form"
-        header={header(title)}
+        returnTo={`${invoicesPath(kind)}/new`}
+        subject={`the ${config.noun} form`}
+        header={header(title, kind)}
       />
     );
   }
-  return <SalesInvoiceForm {...props.data} />;
+  return <SalesInvoiceForm {...props.data} kind={kind} />;
 }
 
 export async function SalesInvoiceDetailRoute({
   id,
   searchParams,
+  kind = "tax",
 }: {
   id: string;
   searchParams: SearchParams;
+  kind?: InvoiceKind;
 }) {
+  const config = invoiceConfig(kind);
   const [detail, access, returnAccess, returns, canPay, canAllocate] =
     await Promise.all([
       getSalesInvoice(id),
@@ -163,17 +184,20 @@ export async function SalesInvoiceDetailRoute({
     return (
       <LoadFailure
         failure={detail}
-        returnTo={salesInvoicePath(id)}
-        subject="this sales invoice"
-        header={header(config.singular)}
+        returnTo={invoicePath(kind, id)}
+        subject={`this ${config.noun}`}
+        header={header(config.singular, kind)}
       />
     );
   }
+  if (detail.data.invoiceKind !== kind) notFound();
   const { voucher } = detail.data;
   return (
     <VoucherView
       config={config}
-      cancelAction={cancelSalesInvoice}
+      cancelAction={
+        kind === "non_vat" ? cancelNonVatInvoice : cancelSalesInvoice
+      }
       voucher={voucher}
       access={access}
       justSaved={searchParams.saved === "1"}
@@ -187,7 +211,10 @@ export async function SalesInvoiceDetailRoute({
       }
       body={
         <>
-          <PurchaseInvoiceLines detail={detail.data} />
+          <PurchaseInvoiceLines
+            detail={detail.data}
+            hideVat={kind === "non_vat"}
+          />
           <InvoicePayments
             invoiceId={id}
             supplierId={detail.data.customerId}
@@ -222,8 +249,15 @@ export async function SalesInvoiceDetailRoute({
   );
 }
 
-export async function SalesInvoiceEditRoute({ id }: { id: string }) {
-  const title = "Edit Sales Invoice";
+export async function SalesInvoiceEditRoute({
+  id,
+  kind = "tax",
+}: {
+  id: string;
+  kind?: InvoiceKind;
+}) {
+  const config = invoiceConfig(kind);
+  const title = `Edit ${config.singular}`;
   if (!(await getVoucherAccess(config)).canEdit) {
     return <ManageForbidden config={config} title={title} action="edit" />;
   }
@@ -237,15 +271,16 @@ export async function SalesInvoiceEditRoute({ id }: { id: string }) {
       return (
         <LoadFailure
           failure={result}
-          returnTo={`${salesInvoicePath(id)}/edit`}
-          subject="this sales invoice"
-          header={header(title)}
+          returnTo={`${invoicePath(kind, id)}/edit`}
+          subject={`this ${config.noun}`}
+          header={header(title, kind)}
         />
       );
     }
   }
   if (!detail.ok || !props.ok) return null;
   const data = detail.data;
+  if (data.invoiceKind !== kind) notFound();
   if (data.voucher.status === "cancelled") {
     return (
       <CancelledNotEditable
@@ -258,6 +293,7 @@ export async function SalesInvoiceEditRoute({ id }: { id: string }) {
   return (
     <SalesInvoiceForm
       {...props.data}
+      kind={kind}
       existing={{
         id,
         voucherNo: data.voucher.voucherNo,
@@ -269,6 +305,8 @@ export async function SalesInvoiceEditRoute({ id }: { id: string }) {
         dueDate: data.dueDate,
         remarks: data.voucher.comments,
         lines: data.lines,
+        discountType: data.discountType,
+        discountValue: data.discountValue,
       }}
     />
   );

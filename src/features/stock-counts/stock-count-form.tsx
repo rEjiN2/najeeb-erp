@@ -440,6 +440,7 @@ export function StockCountForm({
             >
               Cancel
             </Link>
+            {pdf.sizeSelect}
             <Button
               variant="outline"
               onClick={printSheet}

@@ -81,6 +81,14 @@ const TRANSACTION_LINKS = [
     permission: PERMISSIONS.SALES_INVOICES_READ,
   },
   {
+    href: "/accounting-inventory/transactions/non-vat-invoices",
+    title: "Non-VAT Invoices",
+    description:
+      "Sales without VAT: stock out, prints with no company details.",
+    icon: Receipt,
+    permission: PERMISSIONS.NON_VAT_INVOICES_READ,
+  },
+  {
     href: "/accounting-inventory/transactions/purchase-returns",
     title: "Purchase Returns",
     description: "Goods sent back to suppliers: stock out, debit note.",

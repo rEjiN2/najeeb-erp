@@ -33,6 +33,7 @@ export const CASH_RECEIPT_CONFIG: VoucherConfig = {
   basePath: CASH_RECEIPTS_PATH,
   pdfApiBase: "/api/cash-receipts",
   pdfFilename: "cash-receipt.pdf",
+  printType: "receipt",
   entityType: CASH_RECEIPT_ENTITY_TYPE,
   title: CASH_RECEIPTS_TITLE,
   description: CASH_RECEIPTS_DESCRIPTION,

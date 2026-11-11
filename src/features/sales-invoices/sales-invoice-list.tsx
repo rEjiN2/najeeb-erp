@@ -67,16 +67,20 @@ import { formatCalendarDate } from "@/lib/datetime";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { cancelSalesInvoice } from "./actions";
+import { cancelNonVatInvoice, cancelSalesInvoice } from "./actions";
 import {
-  SALES_INVOICE_CONFIG as config,
+  invoiceConfig,
+  invoicePath,
+  invoicesPath,
   SALES_INVOICES_PAGE_SIZE,
-  SALES_INVOICES_PATH,
-  salesInvoicePath,
 } from "./constants";
 import { toSalesInvoiceSearch } from "./filters";
 import { searchCustomers } from "./search";
-import type { SalesInvoiceFilters, SalesInvoicePage } from "./types";
+import type {
+  InvoiceKind,
+  SalesInvoiceFilters,
+  SalesInvoicePage,
+} from "./types";
 
 const PAYMENT_ITEMS: Record<SalesInvoiceFilters["paymentStatus"], string> = {
   all: "Any payment",
@@ -92,6 +96,7 @@ const STATUS_ITEMS: Record<SalesInvoiceFilters["status"], string> = {
 };
 
 export function SalesInvoiceList({
+  kind = "tax",
   page,
   filters,
   access,
@@ -99,6 +104,7 @@ export function SalesInvoiceList({
   customerName,
   salesmen,
 }: {
+  kind?: InvoiceKind;
   page: SalesInvoicePage;
   filters: SalesInvoiceFilters;
   access: VoucherAccess;
@@ -109,6 +115,7 @@ export function SalesInvoiceList({
   /** The salesman filter's choices; null hides it (scoped users see only their own). */
   salesmen: UserLookupItem[] | null;
 }) {
+  const config = invoiceConfig(kind);
   const router = useRouter();
   const pathname = usePathname();
   const [isNavigating, startNavigation] = useTransition();
@@ -142,8 +149,8 @@ export function SalesInvoiceList({
     Math.ceil(page.summary.count / SALES_INVOICES_PAGE_SIZE),
   );
   const newButton = access.canCreate ? (
-    <Link href={`${SALES_INVOICES_PATH}/new`} className={buttonVariants()}>
-      <Plus /> New Sales Invoice
+    <Link href={`${invoicesPath(kind)}/new`} className={buttonVariants()}>
+      <Plus /> {config.copy.createButton}
     </Link>
   ) : null;
 
@@ -279,7 +286,7 @@ export function SalesInvoiceList({
         </div>
         <div>
           <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-            Net total (AED)
+            {config.copy.totalLabel} (AED)
           </p>
           <p className="font-heading font-mono text-2xl font-semibold tabular-nums">
             {formatAmount(page.summary.netTotal)}
@@ -302,7 +309,7 @@ export function SalesInvoiceList({
         filtered ? (
           <StatePanel
             icon={SearchX}
-            title="No sales invoices match these filters"
+            title={`No ${config.nounPlural} match these filters`}
             action={
               <Button
                 variant="outline"
@@ -330,7 +337,7 @@ export function SalesInvoiceList({
         ) : (
           <StatePanel
             icon={FileText}
-            title="No sales invoices this month"
+            title={`No ${config.nounPlural} this month`}
             action={newButton ?? undefined}
           >
             Each sale takes its products out of stock; the customer pays now or
@@ -355,7 +362,9 @@ export function SalesInvoiceList({
                   <TableHead>Location</TableHead>
                   <TableHead>Sold By</TableHead>
                   <TableHead>Due</TableHead>
-                  <TableHead className="text-right">Net total</TableHead>
+                  <TableHead className="text-right">
+                    {config.copy.totalLabel}
+                  </TableHead>
                   <TableHead className="text-right">Paid</TableHead>
                   <TableHead className="text-right">Balance</TableHead>
                   <TableHead>Status</TableHead>
@@ -367,7 +376,7 @@ export function SalesInvoiceList({
               </TableHeader>
               <TableBody>
                 {page.items.map((row) => {
-                  const viewHref = salesInvoicePath(row.id);
+                  const viewHref = invoicePath(kind, row.id);
                   const isPosted = !isVoidStatus(row.status);
                   const openActivity = () =>
                     setActivity({
@@ -481,6 +490,7 @@ export function SalesInvoiceList({
                             >
                               <Printer /> Print
                             </DropdownMenuItem>
+                            {pdf.sizeMenu}
                             <DropdownMenuItem onClick={openActivity}>
                               <History /> Activity &amp; Comments
                             </DropdownMenuItem>
@@ -523,7 +533,9 @@ export function SalesInvoiceList({
       {pdf.fallback}
       <CancelVoucherDialog
         config={config}
-        cancelAction={cancelSalesInvoice}
+        cancelAction={
+          kind === "non_vat" ? cancelNonVatInvoice : cancelSalesInvoice
+        }
         target={cancelTarget}
         onClose={() => setCancelTarget(null)}
       />

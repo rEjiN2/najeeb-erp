@@ -23,6 +23,9 @@ function toBody(input: RoleInput) {
     description: input.description.trim(),
     dataScope: input.dataScope,
     permissions: input.permissions,
+    maxDiscountPercent: input.maxDiscountPercent.trim()
+      ? Number(input.maxDiscountPercent)
+      : null,
   };
 }
 

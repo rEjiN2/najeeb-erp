@@ -3,7 +3,12 @@
     "allow": [
       "Bash(xargs grep -ln \"Stock Summary\\\\|Salesman\")",
       "Bash(git -C .. status --short)",
-      "Bash(grep -vE \"^\\\\s*$\")"
+      "Bash(grep -vE \"^\\\\s*$\")",
+      "Bash(python \"C:/Users/HP/AppData/Local/Temp/claude/85ce4ed9aa62accb/7a36d144-ff3f-4e18-a9e9-bed6d25f1c24/scratchpad/edit_form.py\" src/features/sales-invoices/sales-invoice-form.tsx)",
+      "Bash(python \"C:/Users/HP/AppData/Local/Temp/claude/85ce4ed9aa62accb/7a36d144-ff3f-4e18-a9e9-bed6d25f1c24/scratchpad/edit_view.py\")",
+      "Bash(grep -n -i \"sales invoice\\\\|SALES_INVOICES_PATH\\\\|salesInvoicePath\\\\|Net total\\\\|config\\\\.\" sales-invoice-list.tsx; sed -n 1,30p constants.ts | head -3; sed -n 28,34p ../vouchers/list/../config.ts; grep -n \"copy\\\\b\\\\|totalLabel\" ../vouchers/config.ts | head)",
+      "Read(//c/Users/HP/Desktop/RJ-TEST-CODE/ALA-Dates/src/features/vouchers/**)",
+      "Bash(python \"C:/Users/HP/AppData/Local/Temp/claude/85ce4ed9aa62accb/7a36d144-ff3f-4e18-a9e9-bed6d25f1c24/scratchpad/edit_nonvat.py\")"
     ]
   }
 }

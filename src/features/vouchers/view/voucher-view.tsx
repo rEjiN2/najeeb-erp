@@ -237,6 +237,7 @@ export function VoucherView({
           <>
             {config.printable === false ? null : (
               <>
+                {pdf.sizeSelect}
                 {printButton}
                 {downloadButton}
               </>
@@ -274,6 +275,7 @@ export function VoucherView({
           <div className="flex flex-wrap items-center gap-2">
             {config.printable === false ? null : (
               <>
+                {pdf.sizeSelect}
                 {printButton}
                 {downloadButton}
               </>

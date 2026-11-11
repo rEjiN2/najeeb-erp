@@ -249,14 +249,21 @@ export function StockCountView({
         actions={
           <>
             {open ? (
-              <Button
-                variant="outline"
-                onClick={() => void pdf.print(detail.id, detail.voucherNo)}
-                disabled={pdf.busy !== null}
-              >
-                {pdf.busy ? <Loader2 className="animate-spin" /> : <Printer />}
-                Print count sheet
-              </Button>
+              <>
+                {pdf.sizeSelect}
+                <Button
+                  variant="outline"
+                  onClick={() => void pdf.print(detail.id, detail.voucherNo)}
+                  disabled={pdf.busy !== null}
+                >
+                  {pdf.busy ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <Printer />
+                  )}
+                  Print count sheet
+                </Button>
+              </>
             ) : null}
             {open || status === "approved" ? (
               access.canCancel ? (

@@ -163,6 +163,12 @@ export const NAV_ITEMS: NavEntry[] = [
             permission: PERMISSIONS.SALES_INVOICES_READ,
           },
           {
+            title: "Non-VAT Invoices",
+            href: "/accounting-inventory/transactions/non-vat-invoices",
+            icon: Receipt,
+            permission: PERMISSIONS.NON_VAT_INVOICES_READ,
+          },
+          {
             title: "Purchase Returns",
             href: "/accounting-inventory/transactions/purchase-returns",
             icon: Undo2,

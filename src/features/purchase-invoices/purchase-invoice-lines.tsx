@@ -63,10 +63,12 @@ export function PaymentStatusBadge({
  * Sales invoices use it too (no bill files). */
 export function PurchaseInvoiceLines({
   detail,
+  hideVat = false,
 }: {
+  /** Non-VAT invoices: no VAT column or Tax row; Net is the Total. */
+  hideVat?: boolean;
   detail: Pick<
     PurchaseInvoiceDetail,
-    | "lines"
     | "locationId"
     | "grossTotal"
     | "totalDiscount"
@@ -74,6 +76,16 @@ export function PurchaseInvoiceLines({
     | "totalTax"
     | "netTotal"
   > & {
+    /** Sales lines also carry how the discount was given. */
+    lines: (PurchaseInvoiceDetail["lines"][number] & {
+      discountType?: "amount" | "percent";
+      discountValue?: number;
+      allocatedDiscount?: number;
+    })[];
+    /** Sales invoices: the invoice discount and how it was entered. */
+    invoiceDiscount?: number;
+    discountType?: "amount" | "percent";
+    discountValue?: number;
     attachmentFileRefs?: string[];
     /** Sales invoices, only with products:view-cost. */
     costTotal?: number;
@@ -82,14 +94,29 @@ export function PurchaseInvoiceLines({
 }) {
   const { lines } = detail;
   const showCost = detail.costTotal !== undefined;
-  const cols = showCost ? 9 : 7;
+  const cols = (showCost ? 9 : 7) - (hideVat ? 1 : 0);
   const pct = (margin: number, base: number) =>
     base > 0 ? `${((margin / base) * 100).toFixed(1)}%` : "—";
   const totals = [
     ["Gross", detail.grossTotal],
-    ["Discount", detail.totalDiscount],
+    [
+      detail.invoiceDiscount === undefined ? "Discount" : "Line discounts",
+      detail.totalDiscount,
+    ],
+    ...(detail.invoiceDiscount === undefined
+      ? []
+      : [
+          [
+            `Invoice discount${
+              detail.discountType === "percent" && detail.discountValue
+                ? ` (${detail.discountValue}%)`
+                : ""
+            }`,
+            detail.invoiceDiscount,
+          ] as const,
+        ]),
     ["Taxable", detail.taxableTotal],
-    ["Tax", detail.totalTax],
+    ...(hideVat ? [] : [["Tax", detail.totalTax] as const]),
   ] as const;
   return (
     <>
@@ -106,8 +133,12 @@ export function PurchaseInvoiceLines({
                 <TableHead className="text-right">Rate</TableHead>
                 <TableHead className="text-right">Discount</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right">VAT</TableHead>
-                <TableHead className="text-right">Net</TableHead>
+                {hideVat ? null : (
+                  <TableHead className="text-right">VAT</TableHead>
+                )}
+                <TableHead className="text-right">
+                  {hideVat ? "Total" : "Net"}
+                </TableHead>
                 {showCost ? (
                   <>
                     <TableHead className="text-right">Cost</TableHead>
@@ -148,16 +179,28 @@ export function PurchaseInvoiceLines({
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
                     {formatAmount(line.discount)}
+                    {line.discountType === "percent" && line.discountValue ? (
+                      <span className="text-muted-foreground block text-xs">
+                        {line.discountValue}%
+                      </span>
+                    ) : null}
+                    {line.allocatedDiscount ? (
+                      <span className="text-muted-foreground block text-xs">
+                        + {formatAmount(line.allocatedDiscount)} invoice disc.
+                      </span>
+                    ) : null}
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
                     {formatAmount(line.amount)}
                   </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">
-                    {formatAmount(line.vat)}
-                    <span className="text-muted-foreground block text-xs">
-                      {line.vatRate}%
-                    </span>
-                  </TableCell>
+                  {hideVat ? null : (
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {formatAmount(line.vat)}
+                      <span className="text-muted-foreground block text-xs">
+                        {line.vatRate}%
+                      </span>
+                    </TableCell>
+                  )}
                   <TableCell className="text-right font-mono tabular-nums">
                     {formatAmount(line.netAmount)}
                   </TableCell>
@@ -188,7 +231,7 @@ export function PurchaseInvoiceLines({
             <TableFooter>
               {totals.map(([label, value]) => (
                 <TableRow key={label}>
-                  <TableCell colSpan={6} className="text-right">
+                  <TableCell colSpan={hideVat ? 5 : 6} className="text-right">
                     {label}
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
@@ -198,8 +241,11 @@ export function PurchaseInvoiceLines({
                 </TableRow>
               ))}
               <TableRow>
-                <TableCell colSpan={6} className="text-right font-semibold">
-                  Net Total (AED)
+                <TableCell
+                  colSpan={hideVat ? 5 : 6}
+                  className="text-right font-semibold"
+                >
+                  {hideVat ? "Total (AED)" : "Net Total (AED)"}
                 </TableCell>
                 <TableCell className="text-right font-mono font-semibold tabular-nums">
                   {formatAmount(detail.netTotal)}

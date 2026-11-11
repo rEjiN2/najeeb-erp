@@ -14,11 +14,17 @@ import type {
 
 export type { InvoiceAllocation, PaymentStatus };
 
+export type DiscountType = "amount" | "percent";
+
+/** tax = SI- tax invoice; non_vat = SNV- plain invoice, VAT 0. */
+export type InvoiceKind = "tax" | "non_vat";
+
 /** GET /sales-invoices item. */
 export interface SalesInvoiceRow {
   id: string;
   voucherNo: string;
   voucherDate: string;
+  invoiceKind?: InvoiceKind;
   customer: { id: string; name: string | null };
   location: { id: string; name: string | null };
   soldBy: { id: string; name: string };
@@ -74,6 +80,10 @@ export interface SalesInvoiceLine {
   qty: number;
   rate: number;
   discount: number;
+  discountType?: DiscountType;
+  discountValue?: number;
+  /** Share of the invoice discount. */
+  allocatedDiscount?: number;
   amount: number;
   vatRate: number;
   vat: number;
@@ -96,9 +106,12 @@ export interface SalesInvoiceInput {
     productId: string;
     qty: number;
     rate: number;
-    discount: number;
+    discountType: DiscountType;
+    discountValue: number;
     vatRate: number;
   }[];
+  discountType: DiscountType;
+  discountValue: number;
   /** New invoices only: money taken at the sale. */
   payNow: {
     method: PaymentMethod;

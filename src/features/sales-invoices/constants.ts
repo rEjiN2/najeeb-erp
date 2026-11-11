@@ -1,8 +1,20 @@
 import type { VoucherConfig } from "@/features/vouchers/config";
 
+import type { InvoiceKind } from "./types";
+
 export const SALES_INVOICES_PATH =
   "/accounting-inventory/transactions/sales-invoices";
+export const NON_VAT_INVOICES_PATH =
+  "/accounting-inventory/transactions/non-vat-invoices";
 export const SALES_INVOICES_PAGE_SIZE = 20;
+
+export function invoicesPath(kind: InvoiceKind): string {
+  return kind === "non_vat" ? NON_VAT_INVOICES_PATH : SALES_INVOICES_PATH;
+}
+
+export function invoicePath(kind: InvoiceKind, id: string): string {
+  return `${invoicesPath(kind)}/${encodeURIComponent(id)}`;
+}
 
 /** Audit and comments entity type (backend SALES_INVOICE_ENTITY_TYPE). */
 export const SALES_INVOICE_ENTITY_TYPE = "sales-invoice";
@@ -17,6 +29,7 @@ export const SALES_INVOICE_CONFIG: VoucherConfig = {
   basePath: SALES_INVOICES_PATH,
   pdfApiBase: "/api/sales-invoices",
   pdfFilename: "sales-invoice.pdf",
+  printType: "taxInvoice",
   entityType: SALES_INVOICE_ENTITY_TYPE,
   title: "Sales Invoices",
   description: "Sales to customers: stock out of a location, owed or paid.",
@@ -63,3 +76,30 @@ export const SALES_INVOICE_CONFIG: VoucherConfig = {
       "The stock goes back into the location and the customer no longer owes the total. A payment taken at the sale is cancelled too; refused if it was already handed over.",
   },
 };
+
+/** Same screens, kind non_vat: its own permissions, path and print default. */
+export const NON_VAT_INVOICE_CONFIG: VoucherConfig = {
+  ...SALES_INVOICE_CONFIG,
+  basePath: NON_VAT_INVOICES_PATH,
+  printType: "nonVatInvoice",
+  title: "Non-VAT Invoices",
+  description:
+    "Sales without VAT: stock out of a location, owed or paid. Prints with no company details.",
+  singular: "Non-VAT Invoice",
+  noun: "non-VAT invoice",
+  Noun: "Non-VAT Invoice",
+  nounPlural: "non-VAT invoices",
+  NounPlural: "Non-VAT Invoices",
+  permissionPrefix: "non-vat-invoices",
+  copy: {
+    ...SALES_INVOICE_CONFIG.copy,
+    totalLabel: "Total",
+    createButton: "New Non-VAT Invoice",
+    cancelledNotEditableHint:
+      "Enter a new non-VAT invoice if the sale still needs recording.",
+  },
+};
+
+export function invoiceConfig(kind: InvoiceKind): VoucherConfig {
+  return kind === "non_vat" ? NON_VAT_INVOICE_CONFIG : SALES_INVOICE_CONFIG;
+}

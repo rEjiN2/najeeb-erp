@@ -8,7 +8,9 @@ import { formatAmount } from "@/lib/format";
 
 import { SALES_INVOICES_PAGE_SIZE } from "./constants";
 import type {
+  DiscountType,
   InvoiceAllocation,
+  InvoiceKind,
   PaymentStatus,
   SalesInvoiceFilters,
   SalesInvoiceLine,
@@ -19,8 +21,10 @@ import type {
  * users get their own from the backend. */
 export function getSalesInvoices(
   filters: SalesInvoiceFilters,
+  kind: InvoiceKind = "tax",
 ): Promise<ApiResult<SalesInvoicePage>> {
   const query = new URLSearchParams({
+    kind,
     page: String(filters.page),
     pageSize: String(SALES_INVOICES_PAGE_SIZE),
     status: filters.status,
@@ -43,6 +47,7 @@ type RawSalesInvoice = {
   _id: string;
   voucherNo: string;
   voucherDate: string;
+  invoiceKind?: InvoiceKind;
   customerId: string;
   locationId: string;
   soldById: string;
@@ -52,6 +57,9 @@ type RawSalesInvoice = {
   lines: Omit<SalesInvoiceLine, "code" | "name" | "unit">[];
   grossTotal: number;
   totalDiscount: number;
+  invoiceDiscount?: number;
+  discountType?: DiscountType;
+  discountValue?: number;
   taxableTotal: number;
   totalTax: number;
   netTotal: number;
@@ -84,6 +92,7 @@ type RawProduct = {
 };
 
 export interface SalesInvoiceDetail {
+  invoiceKind: InvoiceKind;
   /** In the shared voucher view's shape (meta strip, cancel, Activity). */
   voucher: VoucherDetail;
   customerId: string;
@@ -95,6 +104,9 @@ export interface SalesInvoiceDetail {
   lines: SalesInvoiceLine[];
   grossTotal: number;
   totalDiscount: number;
+  invoiceDiscount: number;
+  discountType: DiscountType;
+  discountValue: number;
   taxableTotal: number;
   totalTax: number;
   netTotal: number;
@@ -148,6 +160,7 @@ export async function getSalesInvoice(
   return {
     ok: true,
     data: {
+      invoiceKind: raw.invoiceKind ?? "tax",
       customerId: String(raw.customerId),
       customerName,
       locationId: String(raw.locationId),
@@ -156,6 +169,9 @@ export async function getSalesInvoice(
       dueDate: raw.dueDate,
       grossTotal: raw.grossTotal,
       totalDiscount: raw.totalDiscount,
+      invoiceDiscount: raw.invoiceDiscount ?? 0,
+      discountType: raw.discountType ?? "amount",
+      discountValue: raw.discountValue ?? 0,
       taxableTotal: raw.taxableTotal,
       totalTax: raw.totalTax,
       netTotal: raw.netTotal,

@@ -157,14 +157,21 @@ export function StockTransferView({
         actions={
           <>
             {status !== "cancelled" ? (
-              <Button
-                variant="outline"
-                onClick={() => void pdf.print(detail.id, detail.voucherNo)}
-                disabled={pdf.busy !== null}
-              >
-                {pdf.busy ? <Loader2 className="animate-spin" /> : <Printer />}
-                Print note
-              </Button>
+              <>
+                {pdf.sizeSelect}
+                <Button
+                  variant="outline"
+                  onClick={() => void pdf.print(detail.id, detail.voucherNo)}
+                  disabled={pdf.busy !== null}
+                >
+                  {pdf.busy ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <Printer />
+                  )}
+                  Print note
+                </Button>
+              </>
             ) : null}
             {inTransit && access.canCancel ? (
               <Button

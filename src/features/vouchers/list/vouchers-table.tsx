@@ -56,6 +56,8 @@ interface VouchersTableProps {
   canEdit: boolean;
   canCancel: boolean;
   onPrint: (row: VoucherListRow) => void;
+  /** Print-size sub-menu shown under Print in each row menu. */
+  printSizeMenu?: ReactNode;
   onActivity: (row: VoucherListRow) => void;
   onCancel: (row: VoucherListRow) => void;
   busy: boolean;
@@ -135,11 +137,18 @@ function RowActions({
   canEdit,
   canCancel,
   onPrint,
+  printSizeMenu,
   onActivity,
   onCancel,
 }: Pick<
   VouchersTableProps,
-  "config" | "canEdit" | "canCancel" | "onPrint" | "onActivity" | "onCancel"
+  | "config"
+  | "canEdit"
+  | "canCancel"
+  | "onPrint"
+  | "printSizeMenu"
+  | "onActivity"
+  | "onCancel"
 > & { row: VoucherListRow }) {
   const router = useRouter();
   const isPosted = !isVoidStatus(row.status);
@@ -172,6 +181,7 @@ function RowActions({
         <DropdownMenuItem onClick={() => onPrint(row)}>
           <Printer /> Print
         </DropdownMenuItem>
+        {printSizeMenu}
         <DropdownMenuItem onClick={() => onActivity(row)}>
           <History /> Activity &amp; Comments
         </DropdownMenuItem>

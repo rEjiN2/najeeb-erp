@@ -30,7 +30,8 @@ import {
   type RoleInput,
 } from "./types";
 
-type RoleField = "name" | "description" | "dataScope" | "permissions";
+type RoleField =
+  "name" | "description" | "dataScope" | "permissions" | "maxDiscountPercent";
 
 // Backend messages → field, first match wins: class-validator text starts
 // with the property name; the service's 409 reads 'A role named "X" already
@@ -38,6 +39,7 @@ type RoleField = "name" | "description" | "dataScope" | "permissions";
 const FIELD_MATCHERS = [
   ["permissions", /^(each value in )?permissions/i],
   ["dataScope", /^dataScope/i],
+  ["maxDiscountPercent", /^maxDiscountPercent/i],
   ["description", /^description/i],
   ["name", /^name\b|role named|role with this name/i],
 ] as const;
@@ -57,6 +59,11 @@ export function RoleForm({ initialValue, catalog, onSubmit }: RoleFormProps) {
   );
   const [dataScope, setDataScope] = useState<DataScope>(
     initialValue?.dataScope ?? "all",
+  );
+  const [maxDiscount, setMaxDiscount] = useState(
+    initialValue?.maxDiscountPercent != null
+      ? String(initialValue.maxDiscountPercent)
+      : "",
   );
   const [permissions, setPermissions] = useState<string[]>(
     initialValue?.permissions ?? [],
@@ -88,7 +95,13 @@ export function RoleForm({ initialValue, catalog, onSubmit }: RoleFormProps) {
       setErrors(["name should not be empty"]);
       return;
     }
-    const values: RoleInput = { name, description, dataScope, permissions };
+    const values: RoleInput = {
+      name,
+      description,
+      dataScope,
+      permissions,
+      maxDiscountPercent: maxDiscount,
+    };
     startTransition(async () => {
       const result = await onSubmit(values);
       setErrors(result.ok ? [] : result.messages);
@@ -164,6 +177,30 @@ export function RoleForm({ initialValue, catalog, onSubmit }: RoleFormProps) {
             {DATA_SCOPE_HINTS[dataScope]}
           </p>
           <FieldError id="role-scope-error" message={fieldErrors.dataScope} />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="role-max-discount">Max discount %</Label>
+          <Input
+            id="role-max-discount"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={100}
+            step="0.01"
+            value={maxDiscount}
+            onChange={(event) => setMaxDiscount(event.target.value)}
+            placeholder="Unlimited"
+            aria-invalid={Boolean(fieldErrors.maxDiscountPercent)}
+          />
+          <p className="text-muted-foreground text-xs">
+            Highest total sales discount, as % of the invoice. Blank =
+            unlimited. Needs sales:discount.
+          </p>
+          <FieldError
+            id="role-max-discount-error"
+            message={fieldErrors.maxDiscountPercent}
+          />
         </div>
 
         <div className="space-y-2">
