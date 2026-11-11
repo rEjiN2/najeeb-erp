@@ -446,6 +446,34 @@ export function PartyForm({
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const filled = [
+                        ...ADDRESS_FIELDS,
+                        "telephone" as const,
+                      ].some((f) => row[f].trim());
+                      if (
+                        filled &&
+                        !window.confirm("Replace the current shipping address?")
+                      )
+                        return;
+                      updateRow(row.key, {
+                        address1: values.address1,
+                        address2: values.address2,
+                        address3: values.address3,
+                        city: values.city,
+                        state: values.state,
+                        country: values.country,
+                        postalCode: values.postalCode,
+                        telephone: values.telephone,
+                      });
+                    }}
+                  >
+                    Copy from billing address
+                  </Button>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {(
                       [

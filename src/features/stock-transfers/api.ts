@@ -53,6 +53,7 @@ export async function getStockTransfers(
     pageSize: String(STOCK_TRANSFERS_PAGE_SIZE),
     status: filters.tab === "to-receive" ? "in_transit" : filters.tab,
   });
+  if (filters.tab === "to-receive") query.set("receivableByMe", "true");
   const { dateFrom, dateTo } = resolveDateRange(filters, uaeToday());
   if (dateFrom) query.set("dateFrom", dateFrom);
   if (dateTo) query.set("dateTo", dateTo);

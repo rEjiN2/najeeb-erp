@@ -37,7 +37,12 @@ type RawOpeningStock = {
   asOfDate: string;
   locationId: string;
   comments?: string | null;
-  lines: { productId: string; qty: number; unitCost: number | null }[];
+  lines: {
+    productId: string;
+    qty: number;
+    unitCost: number | null;
+    expiryDate?: string | null;
+  }[];
   totalQty: number;
   status?: "posted" | "cancelled";
   createdBy?: UserRef | null;
@@ -99,6 +104,7 @@ export async function getOpeningStock(
           unit: product?.unit?.symbol ?? null,
           qty: line.qty,
           unitCost: line.unitCost ?? null,
+          expiryDate: line.expiryDate ?? null,
         };
       }),
       voucher: {

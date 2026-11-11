@@ -55,6 +55,9 @@ type RawSalesInvoice = {
   taxableTotal: number;
   totalTax: number;
   netTotal: number;
+  /** Only with products:view-cost. */
+  costTotal?: number;
+  margin?: number;
   paidAmount: number;
   balance: number;
   creditedAmount?: number;
@@ -95,6 +98,8 @@ export interface SalesInvoiceDetail {
   taxableTotal: number;
   totalTax: number;
   netTotal: number;
+  costTotal?: number;
+  margin?: number;
   paidAmount: number;
   balance: number;
   creditedAmount: number;
@@ -157,6 +162,8 @@ export async function getSalesInvoice(
       paidAmount: raw.paidAmount,
       balance: raw.balance,
       creditedAmount: raw.creditedAmount ?? 0,
+      costTotal: raw.costTotal,
+      margin: raw.margin,
       returnedQty: raw.returnedQty ?? 0,
       returnedAmount: raw.returnedAmount ?? 0,
       paymentStatus: raw.paymentStatus,

@@ -83,6 +83,7 @@ interface DraftLine {
   rate: string;
   discount: string;
   vatRate: string;
+  expiry: string;
 }
 
 const QTY = /^\d+(\.\d{1,3})?$/;
@@ -210,6 +211,7 @@ export function PurchaseInvoiceForm({
       rate: String(line.rate),
       discount: line.discount ? String(line.discount) : "",
       vatRate: String(line.vatRate),
+      expiry: line.expiryDate ? line.expiryDate.slice(0, 10) : "",
     })),
   );
   const [adding, setAdding] = useState(false);
@@ -288,6 +290,7 @@ export function PurchaseInvoiceForm({
             : "",
         discount: "",
         vatRate: product ? String(product.vatRate) : "5",
+        expiry: "",
       },
     ]);
     touch();
@@ -429,6 +432,7 @@ export function PurchaseInvoiceForm({
             rate: Number(line.rate),
             discount: num(line.discount, MONEY),
             vatRate: Number(line.vatRate),
+            expiryDate: line.expiry || null,
           })),
         };
         const result = existing
@@ -720,7 +724,7 @@ export function PurchaseInvoiceForm({
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="overflow-x-auto rounded-lg border">
-            <Table className="min-w-[980px]">
+            <Table className="min-w-[1140px]">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">#</TableHead>
@@ -729,6 +733,7 @@ export function PurchaseInvoiceForm({
                   <TableHead className="w-32 text-right">Rate</TableHead>
                   <TableHead className="w-28 text-right">Discount</TableHead>
                   <TableHead className="w-24 text-right">VAT %</TableHead>
+                  <TableHead className="w-40">Expiry</TableHead>
                   <TableHead className="w-28 text-right">Amount</TableHead>
                   <TableHead className="w-24 text-right">VAT</TableHead>
                   <TableHead className="w-28 text-right">Net</TableHead>
@@ -807,6 +812,16 @@ export function PurchaseInvoiceForm({
                       <TableCell className="align-top">
                         {numberInput("vatRate", "0.01", "VAT %")}
                       </TableCell>
+                      <TableCell className="align-top">
+                        <Input
+                          aria-label={`Expiry date for ${label}`}
+                          type="date"
+                          value={line.expiry}
+                          onChange={(event) =>
+                            update(line.key, { expiry: event.target.value })
+                          }
+                        />
+                      </TableCell>
                       <TableCell className="pt-4 text-right align-top font-mono text-sm tabular-nums">
                         {formatAmount(p.amount)}
                       </TableCell>
@@ -837,7 +852,7 @@ export function PurchaseInvoiceForm({
                 {lines.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={10}
+                      colSpan={11}
                       className="text-muted-foreground py-8 text-center text-sm"
                     >
                       No products yet. Add one below.

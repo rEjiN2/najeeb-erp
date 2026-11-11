@@ -18,12 +18,12 @@ interface Saved {
 
 const FORBIDDEN = "You don't have permission to do that with opening stock.";
 
-/** A blank unit cost is left out rather than sent as null. */
 function toLines(input: OpeningStockInput) {
   return input.lines.map((line) => ({
     productId: line.productId,
     qty: line.qty,
-    ...(line.unitCost !== null ? { unitCost: line.unitCost } : {}),
+    unitCost: line.unitCost,
+    expiryDate: line.expiryDate,
   }));
 }
 
@@ -89,7 +89,12 @@ export async function cancelOpeningStock(
 
 /** Checks imported rows by product code; posts nothing. */
 export async function validateOpeningStockRows(
-  rows: { productCode: string; qty: number; unitCost: number | null }[],
+  rows: {
+    productCode: string;
+    qty: number;
+    unitCost: number | null;
+    expiryDate: string | null;
+  }[],
   locationId: string | null,
   voucherId: string | null,
 ): Promise<
@@ -105,6 +110,7 @@ export async function validateOpeningStockRows(
         productCode: row.productCode,
         qty: row.qty,
         ...(row.unitCost !== null ? { unitCost: row.unitCost } : {}),
+        ...(row.expiryDate ? { expiryDate: row.expiryDate } : {}),
       })),
     },
   );

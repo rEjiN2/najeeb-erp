@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -11,6 +12,7 @@ import {
   isActivePath,
   isNavGroup,
   visibleNavItems,
+  type NavEntry,
 } from "@/config/nav";
 import { useAuth } from "@/features/auth/auth-context";
 import { useFavourites } from "@/hooks/use-favourites";
@@ -35,6 +37,36 @@ export function Sidebar({
   const favouriteItems = flattenNav(navItems).filter((item) =>
     favourites.includes(item.href),
   );
+
+  const renderEntry = (entry: NavEntry): ReactNode =>
+    isNavGroup(entry) ? (
+      entry.section ? (
+        <div key={entry.title} className="space-y-0.5 pt-2">
+          <SidebarSectionLabel collapsed={collapsed}>
+            {entry.title}
+          </SidebarSectionLabel>
+          {entry.children.map((child) => renderEntry(child))}
+        </div>
+      ) : (
+        <SidebarNavGroup
+          key={entry.title}
+          group={entry}
+          collapsed={collapsed}
+          pathname={pathname}
+          isFavourite={isFavourite}
+          onTogglePin={toggleFavourite}
+        />
+      )
+    ) : (
+      <SidebarLeafLink
+        key={entry.href}
+        item={entry}
+        collapsed={collapsed}
+        active={isActivePath(entry.href, pathname)}
+        pinned={isFavourite(entry.href)}
+        onTogglePin={() => toggleFavourite(entry.href)}
+      />
+    );
 
   return (
     <aside
@@ -102,27 +134,7 @@ export function Sidebar({
               </SidebarSectionLabel>
             ) : null}
             <nav className="space-y-0.5">
-              {navItems.map((entry) =>
-                isNavGroup(entry) ? (
-                  <SidebarNavGroup
-                    key={entry.title}
-                    group={entry}
-                    collapsed={collapsed}
-                    pathname={pathname}
-                    isFavourite={isFavourite}
-                    onTogglePin={toggleFavourite}
-                  />
-                ) : (
-                  <SidebarLeafLink
-                    key={entry.href}
-                    item={entry}
-                    collapsed={collapsed}
-                    active={isActivePath(entry.href, pathname)}
-                    pinned={isFavourite(entry.href)}
-                    onTogglePin={() => toggleFavourite(entry.href)}
-                  />
-                ),
-              )}
+              {navItems.map((entry) => renderEntry(entry))}
             </nav>
           </div>
         </div>

@@ -19,9 +19,15 @@ export interface StockSummaryRow {
   /** total + inTransit. */
   grandTotal: number;
   /** Only locations holding some stock; scoped users see only theirs. */
-  byLocation: { locationId: string; name: string | null; qty: number }[];
+  byLocation: {
+    locationId: string;
+    name: string | null;
+    qty: number;
+    /** Approx.: qty × average batch cost; only with products:view-cost. */
+    value?: number;
+  }[];
   status: StockStatus;
-  /** total × purchase price; absent without products:view-cost. */
+  /** Sum of FIFO batch qty × cost; absent without products:view-cost. */
   value?: number;
 }
 

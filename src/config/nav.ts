@@ -6,6 +6,7 @@ import {
   Boxes,
   Building,
   Building2,
+  CalendarClock,
   Database,
   FileText,
   HandCoins,
@@ -45,6 +46,8 @@ export interface NavGroup {
   title: string;
   icon: LucideIcon;
   children: NavEntry[];
+  /** Static, always-open heading: its children render as top-level items. */
+  section?: boolean;
 }
 
 export type NavEntry = NavLeaf | NavGroup;
@@ -63,6 +66,7 @@ export const NAV_ITEMS: NavEntry[] = [
   {
     title: "Accounting & Inventory",
     icon: Boxes,
+    section: true,
     children: [
       {
         title: "Masters",
@@ -252,6 +256,12 @@ export const NAV_ITEMS: NavEntry[] = [
             title: "Trial Balance",
             href: "/accounting-inventory/reports/trial-balance",
             icon: Landmark,
+            permission: PERMISSIONS.REPORTS_ACCOUNTING,
+          },
+          {
+            title: "Batch Expiry",
+            href: "/accounting-inventory/reports/batch-expiry",
+            icon: CalendarClock,
             permission: PERMISSIONS.REPORTS_ACCOUNTING,
           },
         ],

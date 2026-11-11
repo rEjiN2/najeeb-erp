@@ -68,10 +68,11 @@ interface DraftLine {
   unit: string | null;
   qty: string;
   unitCost: string;
+  expiry: string;
 }
 
 const QTY = /^\d+(\.\d{1,3})?$/;
-const MONEY = /^\d+(\.\d{1,2})?$/;
+const COST = /^\d+(\.\d{1,4})?$/;
 
 let seq = 0;
 const newKey = () => `line-${++seq}`;
@@ -83,6 +84,7 @@ function lineOf(product: {
   unit: string | null;
   qty?: number;
   unitCost?: number | null;
+  expiryDate?: string | null;
 }): DraftLine {
   return {
     key: newKey(),
@@ -95,6 +97,7 @@ function lineOf(product: {
       product.unitCost !== undefined && product.unitCost !== null
         ? String(product.unitCost)
         : "",
+    expiry: product.expiryDate ? product.expiryDate.slice(0, 10) : "",
   };
 }
 
@@ -182,8 +185,8 @@ export function OpeningStockForm({
   const localError = (line: DraftLine) =>
     !QTY.test(line.qty.trim()) || !(Number(line.qty) > 0)
       ? "Enter a quantity greater than 0, up to 3 decimals."
-      : line.unitCost.trim() !== "" && !MONEY.test(line.unitCost.trim())
-        ? "Unit cost must be 0 or more, up to 2 decimals."
+      : !COST.test(line.unitCost.trim())
+        ? "Enter the unit cost: 0 or more, up to 4 decimals."
         : null;
   const hasLocalErrors = lines.some((line) => localError(line) !== null);
   const futureDate = asOfDate > today;
@@ -224,7 +227,8 @@ export function OpeningStockForm({
       lines: lines.map((line) => ({
         productId: line.productId,
         qty: qtyOf(line),
-        unitCost: line.unitCost.trim() === "" ? null : Number(line.unitCost),
+        unitCost: Number(line.unitCost),
+        expiryDate: line.expiry || null,
       })),
     };
     startTransition(async () => {
@@ -256,7 +260,9 @@ export function OpeningStockForm({
     setImportCheck(null);
     const rows = parseOpeningStockCsv(await file.text());
     if (rows.length === 0) {
-      setImportError("The file has no rows. Columns: code, qty, unitCost.");
+      setImportError(
+        "The file has no rows. Columns: code, qty, unitCost, expiry.",
+      );
       setImportRows([]);
       return;
     }
@@ -270,6 +276,7 @@ export function OpeningStockForm({
             productCode: row.code,
             qty: row.qty,
             unitCost: row.unitCost,
+            expiryDate: row.expiryDate,
           })),
           locationId,
           existing?.id ?? null,
@@ -318,6 +325,7 @@ export function OpeningStockForm({
           unit: null,
           qty: checked!.qty,
           unitCost: checked!.unitCost,
+          expiryDate: checked!.expiryDate ?? null,
         }),
       ),
     ]);
@@ -462,14 +470,17 @@ export function OpeningStockForm({
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="overflow-x-auto rounded-lg border">
-            <Table className="min-w-[640px]">
+            <Table className="min-w-[760px]">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">#</TableHead>
                   <TableHead>Product</TableHead>
                   <TableHead className="w-40 text-right">Qty</TableHead>
                   <TableHead className="w-40 text-right">
-                    Unit cost{" "}
+                    Unit cost <span className="text-destructive">*</span>
+                  </TableHead>
+                  <TableHead className="w-44">
+                    Expiry{" "}
                     <span className="text-muted-foreground font-normal">
                       (optional)
                     </span>
@@ -535,13 +546,28 @@ export function OpeningStockForm({
                           type="number"
                           inputMode="decimal"
                           min={0}
-                          step="0.01"
+                          step="0.0001"
                           value={line.unitCost}
                           onChange={(event) =>
                             update(line.key, { unitCost: event.target.value })
                           }
-                          placeholder="—"
+                          placeholder="0.00"
                           className="text-right font-mono"
+                          aria-invalid={
+                            showErrors && !COST.test(line.unitCost.trim())
+                              ? true
+                              : undefined
+                          }
+                        />
+                      </TableCell>
+                      <TableCell className="align-top">
+                        <Input
+                          aria-label={`Expiry date for ${line.name ?? "product"}`}
+                          type="date"
+                          value={line.expiry}
+                          onChange={(event) =>
+                            update(line.key, { expiry: event.target.value })
+                          }
                         />
                       </TableCell>
                       <TableCell className="align-top">
@@ -562,11 +588,11 @@ export function OpeningStockForm({
                 {lines.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={5}
+                      colSpan={6}
                       className="text-muted-foreground py-8 text-center text-sm"
                     >
                       No products yet. Add one below, or import a CSV with
-                      columns code, qty, unitCost.
+                      columns code, qty, unitCost, expiry.
                     </TableCell>
                   </TableRow>
                 ) : null}
@@ -644,6 +670,7 @@ export function OpeningStockForm({
                   <TableHead>Product</TableHead>
                   <TableHead className="text-right">Qty</TableHead>
                   <TableHead className="text-right">Unit cost</TableHead>
+                  <TableHead>Expiry</TableHead>
                   <TableHead>Check</TableHead>
                 </TableRow>
               </TableHeader>
@@ -667,6 +694,9 @@ export function OpeningStockForm({
                     </TableCell>
                     <TableCell className="text-right font-mono text-sm tabular-nums">
                       {row.unitCost !== null ? formatAmount(row.unitCost) : ""}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {row.expiryDate ?? ""}
                     </TableCell>
                     <TableCell className="text-sm">
                       {errors.length > 0 ? (

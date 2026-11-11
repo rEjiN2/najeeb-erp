@@ -44,6 +44,7 @@ export interface OpeningStockLine {
   unit: string | null;
   qty: number;
   unitCost: number | null;
+  expiryDate: string | null;
 }
 
 /** CheckedStockLine / StockRowError from POST /opening-stock/validate. */
@@ -55,6 +56,7 @@ export interface CheckedStockLine {
   productType: string | null;
   qty: number;
   unitCost: number | null;
+  expiryDate?: string | null;
 }
 
 export interface StockRowError {
@@ -75,5 +77,10 @@ export interface OpeningStockInput {
   asOfDate: string;
   locationId: string;
   comments: string;
-  lines: { productId: string; qty: number; unitCost: number | null }[];
+  lines: {
+    productId: string;
+    qty: number;
+    unitCost: number;
+    expiryDate: string | null;
+  }[];
 }

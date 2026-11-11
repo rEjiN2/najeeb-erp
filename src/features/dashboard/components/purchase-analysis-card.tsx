@@ -107,7 +107,7 @@ export function PurchaseAnalysisCard() {
           <CardTitle>Purchase Analysis</CardTitle>
           <CardDescription>
             {state.status === "ready"
-              ? `AED ${formatAmount(state.data.netTotal)} across ${state.data.count} invoice${state.data.count === 1 ? "" : "s"}, by ${period}`
+              ? `${formatAmount(state.data.netTotal)} across ${state.data.count} invoice${state.data.count === 1 ? "" : "s"}, by ${period}`
               : `Total purchases by ${period}`}
           </CardDescription>
         </div>

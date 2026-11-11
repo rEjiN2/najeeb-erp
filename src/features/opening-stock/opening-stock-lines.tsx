@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatQty, historyHref } from "@/features/stock/constants";
+import { formatCalendarDate } from "@/lib/datetime";
 import { formatAmount } from "@/lib/format";
 
 import type { OpeningStockDetail } from "./api";
@@ -34,6 +35,7 @@ export function OpeningStockLines({
               <TableHead>Product</TableHead>
               <TableHead className="text-right">Qty</TableHead>
               <TableHead className="text-right">Unit cost</TableHead>
+              <TableHead>Expiry</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -67,6 +69,9 @@ export function OpeningStockLines({
                     <span className="text-muted-foreground">—</span>
                   )}
                 </TableCell>
+                <TableCell className="text-sm">
+                  {line.expiryDate ? formatCalendarDate(line.expiryDate) : "—"}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -76,6 +81,7 @@ export function OpeningStockLines({
               <TableCell className="text-right font-mono font-semibold tabular-nums">
                 {formatQty(detail.totalQty)}
               </TableCell>
+              <TableCell />
               <TableCell />
             </TableRow>
           </TableFooter>

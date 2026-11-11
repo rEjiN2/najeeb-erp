@@ -102,11 +102,7 @@ export function StockTransferList({
     );
   }
 
-  // "To Receive" is the in-transit rows this user can receive (this page).
-  const rows =
-    filters.tab === "to-receive"
-      ? page.items.filter((row) => canReceiveTransfer(access, row))
-      : page.items;
+  const rows = page.items;
   const filtered =
     filters.range !== "all" ||
     filters.fromLocationId !== "" ||

@@ -328,6 +328,18 @@ export function StockSummaryView({
                                     <span className="text-muted-foreground">
                                       {row.unit?.symbol}
                                     </span>
+                                    {canViewCost &&
+                                    location.value !== undefined ? (
+                                      <span
+                                        className="text-muted-foreground ml-3"
+                                        title="Approx., at average batch cost"
+                                      >
+                                        {formatAmount(location.value)}{" "}
+                                        <span className="text-xs">
+                                          (approx., at average batch cost)
+                                        </span>
+                                      </span>
+                                    ) : null}
                                   </span>
                                 </li>
                               ))}

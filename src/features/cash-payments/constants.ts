@@ -4,7 +4,7 @@ export const CASH_PAYMENTS_PATH =
   "/accounting-inventory/transactions/cash-payments";
 export const CASH_PAYMENTS_TITLE = "Cash Payments";
 export const CASH_PAYMENTS_DESCRIPTION =
-  "Cash or bank money paid out to suppliers, customers and expenses.";
+  "Cash or bank money paid out to suppliers and expenses.";
 
 /** Entity type under which payments appear in audit logs and comments. */
 export const CASH_PAYMENT_ENTITY_TYPE = "cash-payment";
@@ -50,15 +50,15 @@ export const CASH_PAYMENT_CONFIG: VoucherConfig = {
     createButton: "Create Payment",
     firstCreateButton: "Create your first payment",
     firstRunText:
-      "Record money paid to suppliers, customers or expenses. Each payment posts from a cash, wallet or bank account to the accounts it was paid to.",
+      "Record money paid to suppliers or expenses. Each payment posts from a cash, wallet or bank account to the accounts it was paid to.",
     emptyMonthText:
       "Nothing has been paid out since the 1st. Earlier payments are still there.",
     newDescription:
-      "Record money paid out to one or more suppliers, customers or expense accounts.",
+      "Record money paid out to one or more suppliers or expense accounts.",
     editDescription:
       "Saving re-posts the payment with your changes and records them in its activity.",
     addLinePlaceholder: "+ Add an account to pay",
-    addLineSearchPlaceholder: "Search suppliers, customers or expenses...",
+    addLineSearchPlaceholder: "Search suppliers or expenses...",
     addLineEmpty: "No matching accounts. Add a supplier",
     addLineEmptyNoAdd:
       "No matching accounts. Ask someone who manages suppliers to add it.",

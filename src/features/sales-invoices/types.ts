@@ -78,6 +78,10 @@ export interface SalesInvoiceLine {
   vatRate: number;
   vat: number;
   netAmount: number;
+  /** FIFO cost: only with products:view-cost. */
+  unitCost?: number;
+  costAmount?: number;
+  uncosted?: boolean;
 }
 
 /** What the form submits. */

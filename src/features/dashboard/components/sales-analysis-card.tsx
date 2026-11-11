@@ -62,7 +62,7 @@ export function SalesAnalysisCard() {
           <CardTitle>Sales Analysis</CardTitle>
           <CardDescription>
             {state.status === "ready"
-              ? `AED ${formatAmount(state.data.netTotal)} across ${state.data.count} invoice${state.data.count === 1 ? "" : "s"}`
+              ? `${formatAmount(state.data.netTotal)} across ${state.data.count} invoice${state.data.count === 1 ? "" : "s"}`
               : "By date range and salesman"}
           </CardDescription>
         </div>

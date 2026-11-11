@@ -72,6 +72,11 @@ export interface PurchaseInvoiceLine {
   vatRate: number;
   vat: number;
   netAmount: number;
+  /** The batch's expiry (stock lines). */
+  expiryDate?: string | null;
+  /** Sales lines only, with products:view-cost. */
+  costAmount?: number;
+  uncosted?: boolean;
 }
 
 /** A payment applied to the invoice (active or reversed). */
@@ -119,5 +124,6 @@ export interface PurchaseInvoiceInput {
     rate: number;
     discount: number;
     vatRate: number;
+    expiryDate: string | null;
   }[];
 }

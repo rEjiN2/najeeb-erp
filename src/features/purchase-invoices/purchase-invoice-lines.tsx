@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { formatQty, historyHref } from "@/features/stock/constants";
 import { BACKEND_PROXY_PATH } from "@/features/auth/constants";
+import { formatCalendarDate } from "@/lib/datetime";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -72,9 +73,18 @@ export function PurchaseInvoiceLines({
     | "taxableTotal"
     | "totalTax"
     | "netTotal"
-  > & { attachmentFileRefs?: string[] };
+  > & {
+    attachmentFileRefs?: string[];
+    /** Sales invoices, only with products:view-cost. */
+    costTotal?: number;
+    margin?: number;
+  };
 }) {
   const { lines } = detail;
+  const showCost = detail.costTotal !== undefined;
+  const cols = showCost ? 9 : 7;
+  const pct = (margin: number, base: number) =>
+    base > 0 ? `${((margin / base) * 100).toFixed(1)}%` : "—";
   const totals = [
     ["Gross", detail.grossTotal],
     ["Discount", detail.totalDiscount],
@@ -98,6 +108,12 @@ export function PurchaseInvoiceLines({
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead className="text-right">VAT</TableHead>
                 <TableHead className="text-right">Net</TableHead>
+                {showCost ? (
+                  <>
+                    <TableHead className="text-right">Cost</TableHead>
+                    <TableHead className="text-right">Margin</TableHead>
+                  </>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -118,6 +134,9 @@ export function PurchaseInvoiceLines({
                     )}
                     <span className="text-muted-foreground block font-mono text-xs">
                       {line.code}
+                      {line.expiryDate
+                        ? ` · exp ${formatCalendarDate(line.expiryDate)}`
+                        : ""}
                     </span>
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">
@@ -142,6 +161,27 @@ export function PurchaseInvoiceLines({
                   <TableCell className="text-right font-mono tabular-nums">
                     {formatAmount(line.netAmount)}
                   </TableCell>
+                  {showCost ? (
+                    <>
+                      <TableCell className="text-right font-mono tabular-nums">
+                        {formatAmount(line.costAmount ?? 0)}
+                        {line.uncosted ? (
+                          <span className="text-destructive block text-xs">
+                            Uncosted
+                          </span>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">
+                        {formatAmount(line.amount - (line.costAmount ?? 0))}
+                        <span className="text-muted-foreground block text-xs">
+                          {pct(
+                            line.amount - (line.costAmount ?? 0),
+                            line.amount,
+                          )}
+                        </span>
+                      </TableCell>
+                    </>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>
@@ -154,6 +194,7 @@ export function PurchaseInvoiceLines({
                   <TableCell className="text-right font-mono tabular-nums">
                     {formatAmount(value)}
                   </TableCell>
+                  {showCost ? <TableCell colSpan={2} /> : null}
                 </TableRow>
               ))}
               <TableRow>
@@ -163,7 +204,34 @@ export function PurchaseInvoiceLines({
                 <TableCell className="text-right font-mono font-semibold tabular-nums">
                   {formatAmount(detail.netTotal)}
                 </TableCell>
+                {showCost ? <TableCell colSpan={2} /> : null}
               </TableRow>
+              {showCost ? (
+                <>
+                  <TableRow>
+                    <TableCell colSpan={cols - 1} className="text-right">
+                      Cost (FIFO)
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {formatAmount(detail.costTotal)}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell
+                      colSpan={cols - 1}
+                      className="text-right font-semibold"
+                    >
+                      Margin (on taxable)
+                    </TableCell>
+                    <TableCell className="text-right font-mono font-semibold tabular-nums">
+                      {formatAmount(detail.margin)}
+                      <span className="text-muted-foreground block text-xs font-normal">
+                        {pct(detail.margin ?? 0, detail.taxableTotal)}
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                </>
+              ) : null}
             </TableFooter>
           </Table>
         </CardContent>
