@@ -190,7 +190,9 @@ export function StockTransferReceive({
                 <TableRow>
                   <TableHead>Product</TableHead>
                   <TableHead className="w-32 text-right">Sent</TableHead>
-                  <TableHead className="w-40 text-right">Received qty</TableHead>
+                  <TableHead className="w-40 text-right">
+                    Received qty
+                  </TableHead>
                   <TableHead className="w-32 text-right">Shortfall</TableHead>
                 </TableRow>
               </TableHeader>
@@ -218,7 +220,7 @@ export function StockTransferReceive({
                         </p>
                       ) : null}
                     </TableCell>
-                    <TableCell className="text-muted-foreground align-top text-right font-mono tabular-nums">
+                    <TableCell className="text-muted-foreground text-right align-top font-mono tabular-nums">
                       {formatQty(line.qty)}
                     </TableCell>
                     <TableCell className="align-top">
@@ -243,8 +245,10 @@ export function StockTransferReceive({
                     </TableCell>
                     <TableCell
                       className={cn(
-                        "align-top text-right font-mono tabular-nums",
-                        shortfall > 0 ? "text-destructive" : "text-muted-foreground",
+                        "text-right align-top font-mono tabular-nums",
+                        shortfall > 0
+                          ? "text-destructive"
+                          : "text-muted-foreground",
                       )}
                     >
                       {shortfall > 0 ? formatQty(shortfall) : "—"}
@@ -332,7 +336,11 @@ export function StockTransferReceive({
               Back
             </Button>
             <Button onClick={receive} disabled={pending}>
-              {pending ? <Loader2 className="animate-spin" /> : <PackageCheck />}
+              {pending ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <PackageCheck />
+              )}
               Receive
             </Button>
           </DialogFooter>

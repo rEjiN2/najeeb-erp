@@ -27,10 +27,7 @@ import {
   STOCK_TRANSFERS_PATH,
   stockTransferPath,
 } from "./constants";
-import {
-  parseStockTransferFilters,
-  toStockTransferSearch,
-} from "./filters";
+import { parseStockTransferFilters, toStockTransferSearch } from "./filters";
 import { StockTransferForm } from "./stock-transfer-form";
 import { StockTransferList } from "./stock-transfer-list";
 import { StockTransferReceive } from "./stock-transfer-receive";

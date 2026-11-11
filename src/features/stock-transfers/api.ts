@@ -33,7 +33,9 @@ function isOverdue(
 ): boolean {
   if (status !== "in_transit") return false;
   const since = Date.parse(sentAt ?? date);
-  return Number.isFinite(since) && Date.now() - since > IN_TRANSIT_WARN_DAYS * DAY_MS;
+  return (
+    Number.isFinite(since) && Date.now() - since > IN_TRANSIT_WARN_DAYS * DAY_MS
+  );
 }
 
 /** Location id → full path; empty when the tree couldn't be loaded. */
@@ -54,14 +56,17 @@ export async function getStockTransfers(
   const { dateFrom, dateTo } = resolveDateRange(filters, uaeToday());
   if (dateFrom) query.set("dateFrom", dateFrom);
   if (dateTo) query.set("dateTo", dateTo);
-  if (filters.fromLocationId) query.set("fromLocationId", filters.fromLocationId);
+  if (filters.fromLocationId)
+    query.set("fromLocationId", filters.fromLocationId);
   if (filters.toLocationId) query.set("toLocationId", filters.toLocationId);
   if (filters.productId) query.set("productId", filters.productId);
 
   const [result, paths] = await Promise.all([
-    apiGet<Omit<StockTransferPage, "items"> & {
-      items: Omit<StockTransferRow, "overdue">[];
-    }>(`/stock-transfers?${query}`),
+    apiGet<
+      Omit<StockTransferPage, "items"> & {
+        items: Omit<StockTransferRow, "overdue">[];
+      }
+    >(`/stock-transfers?${query}`),
     locationPaths(),
   ]);
   if (!result.ok) return result;
@@ -201,7 +206,9 @@ export async function getTransferLocations(): Promise<
   return {
     ok: true,
     data: {
-      from: allowed ? to.filter((location) => allowed.includes(location.id)) : to,
+      from: allowed
+        ? to.filter((location) => allowed.includes(location.id))
+        : to,
       to,
     },
   };

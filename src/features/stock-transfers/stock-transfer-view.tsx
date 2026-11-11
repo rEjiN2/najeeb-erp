@@ -117,7 +117,10 @@ export function StockTransferView({
   const shortQty = received
     ? lines.reduce((sum, line) => sum + (line.qty - (line.receivedQty ?? 0)), 0)
     : 0;
-  const receivedQty = lines.reduce((sum, line) => sum + (line.receivedQty ?? 0), 0);
+  const receivedQty = lines.reduce(
+    (sum, line) => sum + (line.receivedQty ?? 0),
+    0,
+  );
 
   const meta: ReactNode[] = [
     <Stamp key="s" label="Sent by" user={detail.sentBy} at={detail.sentAt} />,

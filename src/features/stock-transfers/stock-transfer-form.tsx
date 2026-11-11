@@ -72,8 +72,12 @@ async function fetchAvailable(
     { signal },
   );
   if (!result.ok) return null;
-  const row = result.data.items.find((item) => item.productId === line.productId);
-  return row?.byLocation.find((place) => place.locationId === locationId)?.qty ?? 0;
+  const row = result.data.items.find(
+    (item) => item.productId === line.productId,
+  );
+  return (
+    row?.byLocation.find((place) => place.locationId === locationId)?.qty ?? 0
+  );
 }
 
 interface StockTransferFormProps {
@@ -404,8 +408,7 @@ export function StockTransferForm({
               <TableBody>
                 {lines.map((line, index) => {
                   const have = fromId ? holds(line) : undefined;
-                  const over =
-                    typeof have === "number" && qtyOf(line) > have;
+                  const over = typeof have === "number" && qtyOf(line) > have;
                   const rowErrors = [
                     ...(showErrors && localError(line)
                       ? [localError(line)!]
@@ -440,7 +443,7 @@ export function StockTransferForm({
                       </TableCell>
                       <TableCell
                         className={cn(
-                          "align-top text-right font-mono text-sm tabular-nums",
+                          "text-right align-top font-mono text-sm tabular-nums",
                           over ? "text-destructive" : "text-muted-foreground",
                         )}
                       >
@@ -505,7 +508,8 @@ export function StockTransferForm({
                 <TableRow>
                   <TableCell />
                   <TableCell className="font-medium">
-                    Total ({lines.length} product{lines.length === 1 ? "" : "s"})
+                    Total ({lines.length} product{lines.length === 1 ? "" : "s"}
+                    )
                   </TableCell>
                   <TableCell />
                   <TableCell className="text-right font-mono font-semibold tabular-nums">

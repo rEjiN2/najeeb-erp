@@ -60,10 +60,14 @@ export async function receiveStockTransfer(
 ): Promise<MutationResult> {
   const reason = shortfallReason.trim();
   return runMutation(
-    apiSend<Saved>("POST", `/stock-transfers/${encodeURIComponent(id)}/receive`, {
-      lines,
-      ...(reason ? { shortfallReason: reason } : {}),
-    }),
+    apiSend<Saved>(
+      "POST",
+      `/stock-transfers/${encodeURIComponent(id)}/receive`,
+      {
+        lines,
+        ...(reason ? { shortfallReason: reason } : {}),
+      },
+    ),
     {
       returnTo: stockTransferPath(id),
       forbiddenMessage: FORBIDDEN,
@@ -78,9 +82,13 @@ export async function cancelStockTransfer(
   reason: string,
 ): Promise<MutationResult> {
   return runMutation(
-    apiSend<Saved>("POST", `/stock-transfers/${encodeURIComponent(id)}/cancel`, {
-      reason: reason.trim(),
-    }),
+    apiSend<Saved>(
+      "POST",
+      `/stock-transfers/${encodeURIComponent(id)}/cancel`,
+      {
+        reason: reason.trim(),
+      },
+    ),
     {
       returnTo: stockTransferPath(id),
       forbiddenMessage: FORBIDDEN,

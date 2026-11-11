@@ -23,7 +23,8 @@ export function parseStockTransferFilters(
   const page = Number.parseInt(first(params.page), 10);
   return {
     ...parseDateRange(params, "all"),
-    tab: STOCK_TRANSFER_TABS.find((t) => t.value === tab)?.value ?? "in_transit",
+    tab:
+      STOCK_TRANSFER_TABS.find((t) => t.value === tab)?.value ?? "in_transit",
     fromLocationId: ID.test(source) ? source : "",
     toLocationId: ID.test(dest) ? dest : "",
     productId: ID.test(product) ? product : "",
