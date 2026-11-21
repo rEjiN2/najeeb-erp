@@ -21,6 +21,7 @@ import {
 import { GeneratedCode } from "@/components/master/generated-code";
 import { MasterFormFooter } from "@/components/master/master-form-footer";
 import { SearchableSelect } from "@/components/shared/searchable-select";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -400,7 +401,14 @@ export function ProductForm({
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="product-type">Type</Label>
+                <Label htmlFor="product-type">
+                  Type
+                  {initialValue?.isBundle ? (
+                    <Badge variant="outline" className="ml-2 font-normal">
+                      Bundle
+                    </Badge>
+                  ) : null}
+                </Label>
                 <Select
                   value={type}
                   onValueChange={(value) =>
@@ -499,19 +507,11 @@ export function ProductForm({
             </div>
           </Section>
 
-          {type === "bundle" ? (
-            isEdit ? (
-              <RecipeSection
-                productId={initialValue.id}
-                canViewCost={canViewCost}
-              />
-            ) : (
-              <Section title="Recipe">
-                <p className="text-muted-foreground text-xs">
-                  Add the product first, then open it to define its recipe.
-                </p>
-              </Section>
-            )
+          {initialValue?.isBundle ? (
+            <RecipeSection
+              productId={initialValue.id}
+              canViewCost={canViewCost}
+            />
           ) : null}
 
           <Section title="Stock Levels">

@@ -43,7 +43,7 @@ export interface CreatedBundle {
   salePrice: number | undefined;
 }
 
-/** Quick-create of a bundle product (type fixed). Selected by the caller. */
+/** Quick-create of a plain stock product. Selected by the caller. */
 export function BundleProductDrawer({
   open,
   onOpenChange,
@@ -95,7 +95,7 @@ export function BundleProductDrawer({
         const result = await createProduct({
           name,
           productGroupId: groupId,
-          type: "bundle",
+          type: "stock",
           unitId,
           barcode,
           salePrice: price,
@@ -142,8 +142,8 @@ export function BundleProductDrawer({
     <MasterFormSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Create bundle product"
-      description="Type is Bundle. Add its parts after it is created."
+      title="Create new product"
+      description="A stock product. Add its parts after it is created."
     >
       <form
         onSubmit={submit}

@@ -96,25 +96,24 @@ export async function getBundling(
   };
 }
 
-/** Active bundle products, and which of them have a recipe (GET
- * /products/:id/recipe is a 404 without one). */
+/** Active products that have a recipe (isBundle on GET /products). Old rows
+ * typed "bundle" are included. */
 export async function getBundleOptions(): Promise<ApiResult<BundleOption[]>> {
-  const bundles = await apiGet<
-    {
-      id: string;
-      code: string;
-      name: string;
-      unit: { symbol: string } | null;
-    }[]
-  >("/products/lookup?type=bundle&limit=100");
-  if (!bundles.ok) return bundles;
-  const recipes = await Promise.all(
-    bundles.data.map((bundle) => apiGet(`/products/${bundle.id}/recipe`)),
-  );
+  type Item = {
+    id: string;
+    code: string;
+    name: string;
+    unit: { symbol: string } | null;
+    isBundle: boolean;
+  };
+  const list = (type: string) =>
+    apiGet<{ items: Item[] }>(`/products?type=${type}&status=active&limit=100`);
+  const [stock, legacy] = await Promise.all([list("stock"), list("bundle")]);
+  if (!stock.ok) return stock;
   return {
     ok: true,
-    data: bundles.data
-      .filter((_, index) => recipes[index]!.ok)
+    data: [...stock.data.items, ...(legacy.ok ? legacy.data.items : [])]
+      .filter((product) => product.isBundle)
       .map((bundle) => ({
         id: bundle.id,
         code: bundle.code,

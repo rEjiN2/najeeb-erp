@@ -17,6 +17,7 @@ import {
 } from "@/components/master/master-table";
 import { MasterToolbar } from "@/components/master/master-toolbar";
 import { StatusBadge } from "@/components/master/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { SearchableSelect } from "@/components/shared/searchable-select";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -48,6 +49,7 @@ import { ProductForm } from "./product-form";
 import {
   PRODUCT_STATUS_LABELS,
   PRODUCT_TYPE_LABELS,
+  PRODUCT_TYPES,
   type Product,
   type ProductFilters,
   type ProductInput,
@@ -55,9 +57,13 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-const TYPE_FILTER_ITEMS: Record<ProductFilters["type"], string> = {
+const TYPE_FILTER_ITEMS: Record<
+  (typeof PRODUCT_TYPES)[number] | "all",
+  string
+> = {
   all: "All types",
-  ...PRODUCT_TYPE_LABELS,
+  stock: PRODUCT_TYPE_LABELS.stock,
+  non_stock: PRODUCT_TYPE_LABELS.non_stock,
 };
 
 const STATUS_FILTER_ITEMS: Record<ProductFilters["status"], string> = {
@@ -173,7 +179,14 @@ export function ProductsPage({
       header: "Name",
       render: (product) => (
         <div className="min-w-0 leading-tight">
-          <p className="font-medium">{product.name}</p>
+          <p className="font-medium">
+            {product.name}
+            {product.isBundle ? (
+              <Badge variant="outline" className="ml-2 font-normal">
+                Bundle
+              </Badge>
+            ) : null}
+          </p>
           {product.barcode ? (
             <p className="text-muted-foreground font-mono text-xs">
               {product.barcode}

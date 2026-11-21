@@ -92,6 +92,17 @@ const lookup = (type: string, query: string, signal: AbortSignal) => {
   });
 };
 
+/** Active products by type from GET /products; unlike the lookup it says
+ * which have a recipe (isBundle). */
+const listProducts = (type: string, query: string, signal: AbortSignal) => {
+  const params = new URLSearchParams({ limit: "100", type, status: "active" });
+  if (query) params.set("q", query.slice(0, 100));
+  return browserApi<{ items: (ProductLookupItem & { isBundle: boolean })[] }>(
+    `/products?${params}`,
+    { signal },
+  );
+};
+
 /** Stock products only: a bundle can't hold bundles or services. */
 async function searchStockProducts(query: string, signal: AbortSignal) {
   const result = await lookup("stock", query, signal);
@@ -99,22 +110,28 @@ async function searchStockProducts(query: string, signal: AbortSignal) {
   return { ok: true as const, data: result.data.map(toProductOption) };
 }
 
-/** Bundles first, then any stock product. */
+/** Every active stock product; those with a recipe are tagged and first. */
 async function searchOutputs(query: string, signal: AbortSignal) {
-  const [bundles, stock] = await Promise.all([
-    lookup("bundle", query, signal),
-    lookup("stock", query, signal),
+  const [stock, legacy] = await Promise.all([
+    listProducts("stock", query, signal),
+    listProducts("bundle", query, signal), // old rows typed "bundle"
   ]);
-  if (!bundles.ok) return bundles;
   if (!stock.ok) return stock;
+  const items = [
+    ...stock.data.items,
+    ...(legacy.ok
+      ? legacy.data.items.map((item) => ({ ...item, isBundle: true }))
+      : []),
+  ];
+  const option = (item: (typeof items)[number]) => ({
+    ...toProductOption(item),
+    ...(item.isBundle ? { badge: "Bundle" } : {}),
+  });
   return {
     ok: true as const,
     data: [
-      ...bundles.data.map((item) => ({
-        ...toProductOption(item),
-        badge: "Bundle",
-      })),
-      ...stock.data.map(toProductOption),
+      ...items.filter((item) => item.isBundle).map(option),
+      ...items.filter((item) => !item.isBundle).map(option),
     ],
   };
 }
@@ -496,7 +513,7 @@ export function BundleWorkspace({
                               setDrawer(true);
                             }}
                           >
-                            <Plus /> Create new bundle product
+                            <Plus /> Create new product
                           </Button>
                         )
                       : undefined

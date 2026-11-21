@@ -4,8 +4,10 @@ import type { MasterStatus } from "@/components/master/status-badge";
 // schemas/product.schema.ts. purchasePrice is absent without
 // products:view-cost: the backend strips it.
 
-export const PRODUCT_TYPES = ["stock", "non_stock", "bundle"] as const;
-export type ProductType = (typeof PRODUCT_TYPES)[number];
+// The types a user can choose. "bundle" is legacy: old rows keep it, but a
+// bundle is now any stock product with a recipe (isBundle).
+export const PRODUCT_TYPES = ["stock", "non_stock"] as const;
+export type ProductType = (typeof PRODUCT_TYPES)[number] | "bundle";
 
 export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   stock: "Stock item",
@@ -28,6 +30,8 @@ export interface Product {
   productGroupId: string;
   productGroup: { id: string; code: string; name: string } | null;
   type: ProductType;
+  /** Derived: has a saved bundle recipe. */
+  isBundle: boolean;
   unitId: string;
   unit: { id: string; name: string; symbol: string } | null;
   barcode: string | null;
