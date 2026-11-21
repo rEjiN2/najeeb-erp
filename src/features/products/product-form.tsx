@@ -178,10 +178,13 @@ export function ProductForm({
 
   const groupOptions = useMemo(() => groupPathOptions(groups), [groups]);
   // The group's allowed units limit the list (none set = any unit).
-  const allowedUnitIds = groups.find((group) => group.id === groupId)
-    ?.allowedUnitIds;
+  const allowedUnitIds = groups.find(
+    (group) => group.id === groupId,
+  )?.allowedUnitIds;
   const unitOptions = units
-    .filter((unit) => !allowedUnitIds?.length || allowedUnitIds.includes(unit.id))
+    .filter(
+      (unit) => !allowedUnitIds?.length || allowedUnitIds.includes(unit.id),
+    )
     .map((unit) => ({
       value: unit.id,
       label: unit.symbol,

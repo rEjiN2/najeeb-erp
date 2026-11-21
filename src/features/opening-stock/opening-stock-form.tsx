@@ -229,7 +229,8 @@ export function OpeningStockForm({
     if (!COST.test(line.unitCost.trim())) return null;
     const diff = costOf(line) - price;
     if (Math.abs(diff) < 0.00005) return null;
-    const pct = price > 0 ? ` (${((Math.abs(diff) / price) * 100).toFixed(1)}%)` : "";
+    const pct =
+      price > 0 ? ` (${((Math.abs(diff) / price) * 100).toFixed(1)}%)` : "";
     return `Differs from purchase price by ${formatAmount(Math.abs(diff))}${pct}`;
   };
 

@@ -51,7 +51,9 @@ export async function proxy(request: NextRequest) {
     if (rescue && from) {
       response = NextResponse.redirect(new URL(from, request.url));
     } else {
-      const jar = new Map(request.cookies.getAll().map((c) => [c.name, c.value]));
+      const jar = new Map(
+        request.cookies.getAll().map((c) => [c.name, c.value]),
+      );
       for (const { name, value } of fresh.cookies) jar.set(name, value);
       const headers = new Headers(request.headers);
       headers.set(

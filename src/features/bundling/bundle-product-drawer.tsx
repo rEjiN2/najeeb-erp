@@ -3,7 +3,10 @@
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { FieldError, FormErrorSummary } from "@/components/master/form-error-summary";
+import {
+  FieldError,
+  FormErrorSummary,
+} from "@/components/master/form-error-summary";
 import { MasterFormFooter } from "@/components/master/master-form-footer";
 import { MasterFormSheet } from "@/components/master/master-form-sheet";
 import { SearchableSelect } from "@/components/shared/searchable-select";
@@ -18,7 +21,8 @@ import { groupErrors } from "@/lib/mutation";
 
 import { getPartInfo } from "./actions";
 
-type Field = "name" | "productGroupId" | "unitId" | "salePrice" | "vatRate" | "barcode";
+type Field =
+  "name" | "productGroupId" | "unitId" | "salePrice" | "vatRate" | "barcode";
 
 const FIELD_MATCHERS: ReadonlyArray<readonly [Field, RegExp]> = [
   ["barcode", /^barcode\b|\bbarcode\b/i],
@@ -104,7 +108,9 @@ export function BundleProductDrawer({
         });
         if (!result) return; // Redirected to sign in.
         if (!result.ok || !result.id) {
-          setErrors(result.ok ? ["Couldn't read the new product."] : result.messages);
+          setErrors(
+            result.ok ? ["Couldn't read the new product."] : result.messages,
+          );
           return;
         }
         const info = await getPartInfo(result.id);
@@ -113,7 +119,10 @@ export function BundleProductDrawer({
           id: result.id,
           code: info.code ?? "",
           name: info.name ?? name.trim(),
-          unit: info.unit ?? units.find((unit) => unit.id === unitId)?.symbol ?? null,
+          unit:
+            info.unit ??
+            units.find((unit) => unit.id === unitId)?.symbol ??
+            null,
           salePrice: info.salePrice ?? price,
         });
         setName("");
@@ -136,7 +145,11 @@ export function BundleProductDrawer({
       title="Create bundle product"
       description="Type is Bundle. Add its parts after it is created."
     >
-      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col" noValidate>
+      <form
+        onSubmit={submit}
+        className="flex min-h-0 flex-1 flex-col"
+        noValidate
+      >
         <div className="flex-1 space-y-4 overflow-y-auto px-4">
           <FormErrorSummary messages={general} />
           <div className="space-y-2">

@@ -223,11 +223,12 @@ export async function previewParts(
 ): Promise<
   { ok: true; data: WorkspacePreview } | { ok: false; messages: string[] }
 > {
-  const result = await apiSend<WorkspacePreview>(
-    "POST",
-    "/bundlings/preview",
-    { locationId, qty, parts, extraCostPerUnit },
-  );
+  const result = await apiSend<WorkspacePreview>("POST", "/bundlings/preview", {
+    locationId,
+    qty,
+    parts,
+    extraCostPerUnit,
+  });
   if (result.ok) return { ok: true, data: result.data };
   return {
     ok: false,

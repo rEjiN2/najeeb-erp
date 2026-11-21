@@ -2,7 +2,13 @@
 
 import { Loader2, PackageCheck, Plus, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
 
 import { FormErrorSummary } from "@/components/master/form-error-summary";
@@ -163,8 +169,10 @@ export function BundleWorkspace({
   const latest = useRef<string | null>(null);
 
   const qty = WHOLE.test(qtyText.trim()) ? Number(qtyText) : null;
-  const extraCost = extra.trim() === "" ? 0 : MONEY.test(extra.trim()) ? Number(extra) : null;
-  const partQty = (row: Row) => (QTY.test(row.qty.trim()) ? Number(row.qty) : 0);
+  const extraCost =
+    extra.trim() === "" ? 0 : MONEY.test(extra.trim()) ? Number(extra) : null;
+  const partQty = (row: Row) =>
+    QTY.test(row.qty.trim()) ? Number(row.qty) : 0;
   const rowsValid = rows.length > 0 && rows.every((row) => partQty(row) > 0);
   const futureDate = date > today;
   const touch = () => setDirty(true);
@@ -325,7 +333,8 @@ export function BundleWorkspace({
     }
     if (extraCost === null) problems.push("Extra cost must be 0 or more.");
     if (futureDate) problems.push("The date can't be in the future.");
-    if (packQty > 0 && qty === null) problems.push("Enter a whole number of bundles.");
+    if (packQty > 0 && qty === null)
+      problems.push("Enter a whole number of bundles.");
     if (problems.length > 0) {
       setErrors(problems);
       return;
@@ -394,7 +403,11 @@ export function BundleWorkspace({
               onClick={() => submit(qty ?? 1)}
               disabled={busy || !output || blocked || checking}
             >
-              {pending ? <Loader2 className="animate-spin" /> : <PackageCheck />}
+              {pending ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <PackageCheck />
+              )}
               {pending ? "Packing…" : "Pack"}
             </Button>
           </>
@@ -579,7 +592,10 @@ export function BundleWorkspace({
               {output && rows.length > 0 && !loadingRecipe ? (
                 <p className="text-muted-foreground text-xs">
                   Changes here apply to this packing
-                  {canManageRecipe ? "; tick Save these parts to keep them" : ""}.
+                  {canManageRecipe
+                    ? "; tick Save these parts to keep them"
+                    : ""}
+                  .
                 </p>
               ) : null}
               <div className="overflow-x-auto rounded-lg border">

@@ -3,7 +3,10 @@
 // callers holding the same token must share ONE request: one in-flight
 // promise per token, kept ~10s so late arrivals with the old token reuse it.
 
-import { ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME } from "@/features/auth/constants";
+import {
+  ACCESS_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+} from "@/features/auth/constants";
 
 export interface FreshCookie {
   name: string;

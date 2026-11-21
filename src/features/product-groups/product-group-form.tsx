@@ -21,10 +21,7 @@ import type { ProductGroup, ProductGroupInput } from "./types";
 const getParentId = (group: ProductGroup) => group.parentId;
 
 type ProductGroupField =
-  | "name"
-  | "parentId"
-  | "defaultUnitId"
-  | "allowedUnitIds";
+  "name" | "parentId" | "defaultUnitId" | "allowedUnitIds";
 
 // Backend messages → field. "Parent product group … not found", "…circular
 // parent reference" and class-validator's "under must be…" belong to the
@@ -149,7 +146,10 @@ export function ProductGroupForm({
           </p>
           <div className="grid grid-cols-2 gap-2">
             {units.map((unit) => (
-              <Label key={unit.id} className="flex items-center gap-2 font-normal">
+              <Label
+                key={unit.id}
+                className="flex items-center gap-2 font-normal"
+              >
                 <Checkbox
                   checked={allowedUnitIds.includes(unit.id)}
                   onCheckedChange={(checked) =>
