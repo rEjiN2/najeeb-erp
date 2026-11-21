@@ -7,10 +7,17 @@ export interface ProductGroup {
   code: string;
   name: string;
   parentId: string | null;
+  /** Prefills a product's unit; one of allowedUnitIds when that is set. */
+  defaultUnitId: string | null;
+  /** Empty = any unit. Otherwise products in the group may use only these. */
+  allowedUnitIds: string[];
 }
 
 /** GET /product-groups/tree node. */
-export type ProductGroupTreeNode = ProductGroup & {
+export type ProductGroupTreeNode = Omit<
+  ProductGroup,
+  "defaultUnitId" | "allowedUnitIds"
+> & {
   children: ProductGroupTreeNode[];
 };
 

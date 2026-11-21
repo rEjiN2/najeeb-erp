@@ -77,8 +77,9 @@ type ProductField =
 const FIELD_MATCHERS: ReadonlyArray<readonly [ProductField, RegExp]> = [
   ["barcode", /^barcode\b|\bbarcode\b/i],
   ["name", /^name\b|named ".*" already exists/i],
-  ["productGroupId", /^productGroupId\b|product group/i],
+  // Unit first: "This unit is not allowed for the product group" is a unit error.
   ["unitId", /^unitId\b|\bunit\b/i],
+  ["productGroupId", /^productGroupId\b|product group/i],
   ["type", /^type\b/i],
   ["salePrice", /^salePrice\b/i],
   ["purchasePrice", /^purchasePrice\b/i],
@@ -113,8 +114,6 @@ interface ProductFormProps {
   units: Unit[];
   /** products:view-cost — otherwise Purchase Price is never shown or sent. */
   canViewCost: boolean;
-  /** bundles:manage — change a bundle's recipe. */
-  canManageRecipe?: boolean;
   onSubmit: (values: ProductInput) => Promise<MutationResult>;
 }
 
@@ -123,7 +122,6 @@ export function ProductForm({
   groups,
   units,
   canViewCost,
-  canManageRecipe = false,
   onSubmit,
 }: ProductFormProps) {
   const router = useRouter();
@@ -179,11 +177,32 @@ export function ProductForm({
   );
 
   const groupOptions = useMemo(() => groupPathOptions(groups), [groups]);
-  const unitOptions = units.map((unit) => ({
-    value: unit.id,
-    label: unit.symbol,
-    description: unit.name,
-  }));
+  // The group's allowed units limit the list (none set = any unit).
+  const allowedUnitIds = groups.find((group) => group.id === groupId)
+    ?.allowedUnitIds;
+  const unitOptions = units
+    .filter((unit) => !allowedUnitIds?.length || allowedUnitIds.includes(unit.id))
+    .map((unit) => ({
+      value: unit.id,
+      label: unit.symbol,
+      description: unit.name,
+    }));
+
+  // Choosing a group sets the unit from its default; a unit it doesn't allow
+  // is cleared.
+  function pickGroup(id: string | null) {
+    setGroupId(id);
+    const group = groups.find((candidate) => candidate.id === id);
+    if (!group) return;
+    if (group.defaultUnitId) setUnitId(group.defaultUnitId);
+    else if (
+      group.allowedUnitIds.length > 0 &&
+      unitId &&
+      !group.allowedUnitIds.includes(unitId)
+    ) {
+      setUnitId(null);
+    }
+  }
 
   const setNumber = (field: NumberField, value: string) =>
     setNumbers((prev) => ({ ...prev, [field]: value }));
@@ -364,7 +383,7 @@ export function ProductForm({
               </Label>
               <SearchableSelect
                 value={groupId}
-                onChange={setGroupId}
+                onChange={pickGroup}
                 options={groupOptions}
                 placeholder="Select group (e.g. Dates › Ajwa)"
                 emptyText="No matching groups. Add one under Product Groups."
@@ -481,7 +500,6 @@ export function ProductForm({
             isEdit ? (
               <RecipeSection
                 productId={initialValue.id}
-                canManage={canManageRecipe}
                 canViewCost={canViewCost}
               />
             ) : (

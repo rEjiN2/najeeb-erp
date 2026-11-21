@@ -28,11 +28,14 @@ import {
   LOCATION_TYPE_LABELS,
   type StockLocation,
 } from "@/features/locations/types";
+import type { ProductGroup } from "@/features/product-groups/types";
 import { formatQty } from "@/features/stock/constants";
+import type { Unit } from "@/features/units/types";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { createBundling, previewBundle } from "./actions";
+import { BundleWorkspace } from "./bundle-workspace";
 import {
   BUNDLING_MODE_LABELS,
   BUNDLING_PATH,
@@ -48,7 +51,19 @@ export function BundlingForm({
   locations,
   bundles,
   lockLocation,
+  groups,
+  units,
+  canCreateProduct,
+  canManageRecipe,
+  initialProductId,
 }: {
+  groups: ProductGroup[];
+  units: Unit[];
+  /** products:manage */
+  canCreateProduct: boolean;
+  /** bundles:manage */
+  canManageRecipe: boolean;
+  initialProductId?: string;
   today: string;
   /** Active warehouses, stores and vans the user may bundle at. */
   locations: StockLocation[];
@@ -179,6 +194,53 @@ export function BundlingForm({
 
   const touch = () => setDirty(true);
 
+  const modeSwitch = (
+    <>
+      <Label>Mode</Label>
+      <ToggleGroup
+        value={[mode]}
+        onValueChange={(value) => {
+          const next = value[0] as BundlingMode | undefined;
+          if (next) {
+            setMode(next);
+            touch();
+          }
+        }}
+        variant="outline"
+        aria-label="Mode"
+      >
+        {(["bundle", "unbundle"] as const).map((value) => (
+          <ToggleGroupItem key={value} value={value}>
+            {BUNDLING_MODE_LABELS[value]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <p className="text-muted-foreground text-xs">
+        {mode === "bundle"
+          ? "Takes the parts out of stock and puts the bundles in."
+          : "Takes the bundles out of stock and puts the parts back."}
+      </p>
+    </>
+  );
+
+  // Annotated so `mode` isn't narrowed below: bundle-only branches stay valid.
+  const bundleMode: boolean = mode === "bundle";
+  if (bundleMode) {
+    return (
+      <BundleWorkspace
+        today={today}
+        locations={locations}
+        lockLocation={lockLocation}
+        groups={groups}
+        units={units}
+        canCreateProduct={canCreateProduct}
+        canManageRecipe={canManageRecipe}
+        initialProductId={initialProductId}
+        modeSwitch={modeSwitch}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <VoucherToolbar
@@ -206,30 +268,7 @@ export function BundlingForm({
       <Card className="gap-4">
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-2 sm:col-span-2 lg:col-span-3">
-            <Label>Mode</Label>
-            <ToggleGroup
-              value={[mode]}
-              onValueChange={(value) => {
-                const next = value[0] as BundlingMode | undefined;
-                if (next) {
-                  setMode(next);
-                  touch();
-                }
-              }}
-              variant="outline"
-              aria-label="Mode"
-            >
-              {(["bundle", "unbundle"] as const).map((value) => (
-                <ToggleGroupItem key={value} value={value}>
-                  {BUNDLING_MODE_LABELS[value]}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <p className="text-muted-foreground text-xs">
-              {mode === "bundle"
-                ? "Takes the parts out of stock and puts the bundles in."
-                : "Takes the bundles out of stock and puts the parts back."}
-            </p>
+            {modeSwitch}
           </div>
           <div className="space-y-2">
             <Label>

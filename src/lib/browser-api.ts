@@ -13,11 +13,47 @@ export function redirectToLogin(): void {
   window.location.assign(url.href);
 }
 
+let renewing: Promise<"ok" | "expired" | "unavailable"> | null = null;
+
+/** POST /auth/refresh through the proxy (the new cookies land in the
+ * browser). One request shared by every call that hit a 401 at once, as the
+ * backend rotates the refresh token. */
+function renewSession() {
+  renewing ??= fetch(`${BACKEND_PROXY_PATH}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+    cache: "no-store",
+  })
+    .then((response) =>
+      response.ok
+        ? ("ok" as const)
+        : response.status === 401 || response.status === 403
+          ? ("expired" as const)
+          : ("unavailable" as const),
+    )
+    .catch(() => "unavailable" as const)
+    .finally(() => {
+      renewing = null;
+    });
+  return renewing;
+}
+
+/** fetch that, on a 401, renews the session once and retries once. Throws a
+ * TypeError (a network failure to callers) when renewal can't be reached, so
+ * a blip never signs anyone out. */
+async function fetchRenewing(url: string, init: RequestInit) {
+  const response = await fetch(url, init);
+  if (response.status !== 401) return response;
+  const outcome = await renewSession();
+  if (outcome === "unavailable") throw new TypeError("Session renewal failed");
+  return outcome === "ok" ? fetch(url, init) : response;
+}
+
 /**
  * Client-side request through the same-origin backend proxy (next.config.ts),
  * so the httpOnly session cookies ride along. Like the server's apiGet, it
- * never throws: callers render a state per `reason`. A 401 also starts the
- * sign-in redirect.
+ * never throws: callers render a state per `reason`. A 401 renews the session
+ * and retries once; only if that fails too does it start the sign-in redirect.
  */
 export async function browserApi<T>(
   path: string,
@@ -29,7 +65,7 @@ export async function browserApi<T>(
 ): Promise<ApiResult<T>> {
   let response: Response;
   try {
-    response = await fetch(`${BACKEND_PROXY_PATH}${path}`, {
+    response = await fetchRenewing(`${BACKEND_PROXY_PATH}${path}`, {
       method: init.method ?? "GET",
       credentials: "include",
       cache: "no-store",
@@ -70,7 +106,7 @@ export async function browserUpload<T>(
 ): Promise<ApiResult<T>> {
   let response: Response;
   try {
-    response = await fetch(`${BACKEND_PROXY_PATH}${path}`, {
+    response = await fetchRenewing(`${BACKEND_PROXY_PATH}${path}`, {
       method: "POST",
       credentials: "include",
       cache: "no-store",

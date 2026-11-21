@@ -21,6 +21,7 @@ import {
 import { PRODUCT_GROUPS_DESCRIPTION, PRODUCT_GROUPS_TITLE } from "./constants";
 import { ProductGroupForm } from "./product-group-form";
 import type { ProductGroup, ProductGroupInput } from "./types";
+import type { Unit } from "@/features/units/types";
 
 const COLUMNS: MasterColumn<ProductGroup>[] = [
   {
@@ -48,8 +49,10 @@ function matchesQuery(group: ProductGroup, query: string) {
 
 export function ProductGroupsPage({
   productGroups,
+  units,
 }: {
   productGroups: ProductGroup[];
+  units: Unit[];
 }) {
   const crud = useMasterCrud<ProductGroup, ProductGroupInput>({
     data: productGroups,
@@ -116,6 +119,7 @@ export function ProductGroupsPage({
         <ProductGroupForm
           key={crud.editing?.id ?? "new"}
           allGroups={crud.items}
+          units={units}
           initialValue={crud.editing}
           onSubmit={crud.submit}
         />

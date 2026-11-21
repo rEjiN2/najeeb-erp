@@ -10,16 +10,22 @@ import {
   PRODUCT_GROUPS_TITLE,
 } from "@/features/product-groups/constants";
 import { ProductGroupsPage } from "@/features/product-groups/product-groups-page";
+import { getUnits } from "@/features/units/api";
 
 export const metadata: Metadata = {
   title: "Product Groups | ALA Dates",
 };
 
 export default async function Page() {
-  const result = await getProductGroups();
+  const [result, units] = await Promise.all([getProductGroups(), getUnits()]);
 
   if (result.ok) {
-    return <ProductGroupsPage productGroups={result.data} />;
+    return (
+      <ProductGroupsPage
+        productGroups={result.data}
+        units={units.ok ? units.data : []}
+      />
+    );
   }
 
   if (result.reason === "unauthorized") {

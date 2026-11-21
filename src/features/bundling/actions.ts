@@ -8,8 +8,11 @@ import { BUNDLING_PATH, bundlingPath } from "./constants";
 import type {
   BundlePreview,
   BundlingInput,
+  ComposeInput,
+  ComposeSaved,
   Recipe,
   RecipeComponent,
+  WorkspacePreview,
 } from "./types";
 
 // Server Actions are public endpoints: the backend checks the bundling and
@@ -66,20 +69,30 @@ export async function cancelBundling(
 }
 
 interface ProductBrief {
+  code?: string;
+  name?: string;
   unit: { symbol: string } | null;
+  salePrice?: number;
   purchasePrice?: number;
 }
 
-/** A part's unit and (with products:view-cost) purchase price; blank when
- * the product can't be read. */
-export async function getPartInfo(
-  productId: string,
-): Promise<{ unit: string | null; unitCost?: number }> {
+/** A product's code, name, unit, sale price and (with products:view-cost)
+ * purchase price; blank when it can't be read. */
+export async function getPartInfo(productId: string): Promise<{
+  code?: string;
+  name?: string;
+  unit: string | null;
+  salePrice?: number;
+  unitCost?: number;
+}> {
   const result = await apiGet<ProductBrief>(
     `/products/${encodeURIComponent(productId)}`,
   );
   if (!result.ok) return { unit: null };
   return {
+    code: result.data.code,
+    name: result.data.name,
+    salePrice: result.data.salePrice,
     unit: result.data.unit?.symbol ?? null,
     ...(result.data.purchasePrice !== undefined
       ? { unitCost: result.data.purchasePrice }
@@ -199,21 +212,62 @@ export async function loadRecipe(
   };
 }
 
-/** PUT /products/:id/recipe (bundles:manage). Replaces the whole recipe. */
-export async function saveRecipe(
-  productId: string,
-  components: { productId: string; qty: number }[],
+type PartsInput = { productId: string; qtyPerBundle: number }[];
+
+/** POST /bundlings/preview with the parts on screen (not a saved recipe). */
+export async function previewParts(
+  locationId: string,
+  qty: number,
+  parts: PartsInput,
   extraCostPerUnit: number,
-): Promise<MutationResult> {
+): Promise<
+  { ok: true; data: WorkspacePreview } | { ok: false; messages: string[] }
+> {
+  const result = await apiSend<WorkspacePreview>(
+    "POST",
+    "/bundlings/preview",
+    { locationId, qty, parts, extraCostPerUnit },
+  );
+  if (result.ok) return { ok: true, data: result.data };
+  return {
+    ok: false,
+    messages:
+      result.reason === "forbidden"
+        ? [FORBIDDEN]
+        : result.reason === "error" && result.messages.length > 0
+          ? result.messages
+          : ["Couldn't check the parts. Try again in a moment."],
+  };
+}
+
+/** POST /bundlings/compose: product, recipe and bundling in one transaction. */
+export async function composeBundling(
+  input: ComposeInput,
+): Promise<MutationResult<ComposeSaved>> {
+  const remarks = input.remarks.trim();
   return runMutation(
-    apiSend("PUT", `/products/${encodeURIComponent(productId)}/recipe`, {
-      components,
-      extraCostPerUnit,
+    apiSend<{
+      product: { id: string; code: string; name: string };
+      bundling: { id: string; voucherNo: string } | null;
+    }>("POST", "/bundlings/compose", {
+      mode: "bundle",
+      locationId: input.locationId,
+      date: input.date,
+      qty: input.qty,
+      product: { id: input.productId },
+      parts: input.parts,
+      extraCostPerUnit: input.extraCostPerUnit,
+      saveRecipe: input.saveRecipe,
+      updateBundlePurchasePrice: input.updatePrice,
+      ...(remarks ? { remarks } : {}),
     }),
     {
-      returnTo: "/accounting-inventory/masters/products",
-      forbiddenMessage: "You don't have permission to change bundle recipes.",
-      successMessage: () => "Recipe saved",
+      returnTo: `${BUNDLING_PATH}/new`,
+      forbiddenMessage: FORBIDDEN,
+      select: (saved) => ({
+        product: saved.product,
+        bundling: saved.bundling,
+      }),
     },
   );
 }

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { FormErrorSummary } from "@/components/master/form-error-summary";
@@ -48,6 +48,7 @@ import {
   searchProducts,
   type ProductOption,
 } from "@/features/stock/product-search";
+import { browserApi } from "@/lib/browser-api";
 import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -180,6 +181,57 @@ export function OpeningStockForm({
   const qtyOf = (line: DraftLine) =>
     QTY.test(line.qty.trim()) ? Number(line.qty) : 0;
   const totalQty = lines.reduce((sum, line) => sum + qtyOf(line), 0);
+  const costOf = (line: DraftLine) =>
+    COST.test(line.unitCost.trim()) ? Number(line.unitCost) : 0;
+  const lineTotal = (line: DraftLine) => qtyOf(line) * costOf(line);
+  const grandTotal = lines.reduce((sum, line) => sum + lineTotal(line), 0);
+
+  // The products' purchase prices (only with products:view-cost) for the
+  // "differs" warning; a product whose price can't be read is just skipped.
+  const [purchase, setPurchase] = useState<Record<string, number>>({});
+  const productKey = lines
+    .map((line) => line.productId)
+    .sort()
+    .join(",");
+  useEffect(() => {
+    const missing = productKey
+      .split(",")
+      .filter((id) => id && purchase[id] === undefined);
+    if (missing.length === 0) return;
+    let cancelled = false;
+    void Promise.all(
+      missing.map(async (id) => {
+        const result = await browserApi<{ purchasePrice?: number }>(
+          `/products/${encodeURIComponent(id)}`,
+        );
+        return [
+          id,
+          result.ok ? (result.data.purchasePrice ?? null) : null,
+        ] as const;
+      }),
+    ).then((entries) => {
+      if (cancelled) return;
+      // null = unreadable: remembered as -1 so it isn't asked again.
+      setPurchase((prev) => ({
+        ...prev,
+        ...Object.fromEntries(entries.map(([id, price]) => [id, price ?? -1])),
+      }));
+    });
+    return () => {
+      cancelled = true;
+    };
+    // purchase is read only to skip products already asked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productKey]);
+  const priceNote = (line: DraftLine): string | null => {
+    const price = purchase[line.productId];
+    if (price === undefined || price < 0) return null;
+    if (!COST.test(line.unitCost.trim())) return null;
+    const diff = costOf(line) - price;
+    if (Math.abs(diff) < 0.00005) return null;
+    const pct = price > 0 ? ` (${((Math.abs(diff) / price) * 100).toFixed(1)}%)` : "";
+    return `Differs from purchase price by ${formatAmount(Math.abs(diff))}${pct}`;
+  };
 
   const { byRow, general } = rowErrorsOf(serverErrors);
   const localError = (line: DraftLine) =>
@@ -479,6 +531,7 @@ export function OpeningStockForm({
                   <TableHead className="w-40 text-right">
                     Unit cost <span className="text-destructive">*</span>
                   </TableHead>
+                  <TableHead className="w-32 text-right">Total</TableHead>
                   <TableHead className="w-44">
                     Expiry{" "}
                     <span className="text-muted-foreground font-normal">
@@ -559,6 +612,14 @@ export function OpeningStockForm({
                               : undefined
                           }
                         />
+                        {priceNote(line) ? (
+                          <p className="text-primary mt-1 text-xs">
+                            {priceNote(line)}
+                          </p>
+                        ) : null}
+                      </TableCell>
+                      <TableCell className="pt-4 text-right align-top font-mono text-sm tabular-nums">
+                        {formatAmount(lineTotal(line))}
                       </TableCell>
                       <TableCell className="align-top">
                         <Input
@@ -588,7 +649,7 @@ export function OpeningStockForm({
                 {lines.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="text-muted-foreground py-8 text-center text-sm"
                     >
                       No products yet. Add one below, or import a CSV with
@@ -612,12 +673,20 @@ export function OpeningStockForm({
                 allowClear={false}
               />
             </div>
-            <p className="text-sm">
-              <span className="text-muted-foreground">Total quantity </span>
-              <span className="font-mono font-semibold tabular-nums">
-                {formatQty(totalQty)}
-              </span>
-            </p>
+            <div className="space-y-1 text-sm sm:text-right">
+              <p>
+                <span className="text-muted-foreground">Total quantity </span>
+                <span className="font-mono font-semibold tabular-nums">
+                  {formatQty(totalQty)}
+                </span>
+              </p>
+              <p>
+                <span className="text-muted-foreground">Total value </span>
+                <span className="font-mono font-semibold tabular-nums">
+                  AED {formatAmount(grandTotal)}
+                </span>
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>

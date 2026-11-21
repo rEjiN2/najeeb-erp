@@ -19,7 +19,12 @@ const OPTIONS = {
 /** CreateProductGroupDto names the parent `under`. Never sends `code` — the
  * backend generates it. */
 function toBody(input: ProductGroupInput) {
-  return { name: input.name, under: input.parentId };
+  return {
+    name: input.name,
+    under: input.parentId,
+    defaultUnitId: input.defaultUnitId,
+    allowedUnitIds: input.allowedUnitIds,
+  };
 }
 
 export async function createProductGroup(

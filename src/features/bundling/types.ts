@@ -114,6 +114,38 @@ export interface BundlingInput {
   remarks: string;
 }
 
+/** POST /bundlings/preview. Cost fields need products:view-cost. */
+export interface WorkspacePreview {
+  parts: {
+    productId: string;
+    productName: string | null;
+    required: number;
+    available: number;
+    short: number;
+  }[];
+  maxBundles: number;
+  costPerUnit?: number;
+}
+
+/** What the single-workspace Pack / Save recipe only actions submit. */
+export interface ComposeInput {
+  locationId: string;
+  date: string;
+  /** 0 saves the recipe only. */
+  qty: number;
+  productId: string;
+  parts: { productId: string; qtyPerBundle: number }[];
+  extraCostPerUnit: number;
+  saveRecipe: boolean;
+  updatePrice: boolean;
+  remarks: string;
+}
+
+export interface ComposeSaved {
+  product: { id: string; code: string; name: string };
+  bundling: { id: string; voucherNo: string } | null;
+}
+
 /** GET /products/:id/recipe, with each part's unit and (with cost) price. */
 export interface RecipeComponent {
   productId: string;

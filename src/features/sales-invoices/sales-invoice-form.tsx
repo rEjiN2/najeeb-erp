@@ -3,7 +3,7 @@
 import { CircleAlert, Loader2, Save, Trash2, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { FormErrorSummary } from "@/components/master/form-error-summary";
@@ -64,6 +64,7 @@ import { cn } from "@/lib/utils";
 import { createSalesInvoice, updateSalesInvoice } from "./actions";
 import { invoicePath, invoicesPath } from "./constants";
 import {
+  availableAt,
   searchCustomers,
   searchSaleProducts,
   type SaleProductOption,
@@ -343,6 +344,13 @@ export function SalesInvoiceForm({
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [stock, setStock] = useState<Record<string, StockInfo>>({});
+  // On hand as the picker reported it; used when stock:read is missing.
+  const [pickedQty, setPickedQty] = useState<Record<string, number>>({});
+  const searchProducts = useCallback(
+    (query: string, signal: AbortSignal) =>
+      searchSaleProducts(locationId ?? "", query, signal),
+    [locationId],
+  );
 
   const firstAccount = (method: PaymentMethod) =>
     payAccounts.find((account) =>
@@ -419,14 +427,16 @@ export function SalesInvoiceForm({
 
   const availableOf = (productId: string): number | null => {
     const info = stock[productId];
-    if (!info || !info.tracked || info.available === null) return null;
+    if (info && !info.tracked) return null;
+    const onHand = info?.available ?? pickedQty[productId] ?? null;
+    if (onHand === null) return null;
     const own =
       existing && existing.locationId === locationId
         ? existing.lines
             .filter((line) => line.productId === productId)
             .reduce((sum, line) => sum + line.qty, 0)
         : 0;
-    return round3(info.available + own);
+    return round3(onHand + own);
   };
   const qtyOf = (productId: string) =>
     round3(
@@ -589,8 +599,46 @@ export function SalesInvoiceForm({
     if (days !== null && !dueTouched) setDueDate(addDays(date, days));
   }
 
+  // A new location: lines whose product has no stock there are dropped.
+  async function changeLocation(next: string | null) {
+    const previous = locationId;
+    setLocationId(next);
+    touch();
+    if (!next || !previous || next === previous || lines.length === 0) return;
+    const checked = await Promise.all(
+      lines.map(async (line) => ({
+        line,
+        qty: line.code
+          ? await availableAt(next, line.productId, line.code)
+          : null,
+      })),
+    );
+    const gone = checked.filter(({ qty }) => qty !== null && qty <= 0);
+    setPickedQty((current) => ({
+      ...current,
+      ...Object.fromEntries(
+        checked
+          .filter(({ qty }) => qty !== null && qty > 0)
+          .map(({ line, qty }) => [line.productId, qty as number]),
+      ),
+    }));
+    if (gone.length === 0) return;
+    setLines((current) =>
+      current.filter((l) => !gone.some(({ line }) => line.key === l.key)),
+    );
+    toast.warning(
+      `No stock at ${locations.find((l) => l.id === next)?.name ?? "this location"}: removed ${gone
+        .map(({ line }) => line.name ?? line.code ?? "a product")
+        .join(", ")}.`,
+    );
+  }
+
   function addProduct(option: SaleProductOption | null) {
     if (!option) return;
+    setPickedQty((current) => ({
+      ...current,
+      [option.value]: option.availableQty,
+    }));
     setLines((current) => [
       ...current,
       {
@@ -802,10 +850,7 @@ export function SalesInvoiceForm({
             <Label>Sold from {required}</Label>
             <SearchableSelect
               value={locationId}
-              onChange={(value) => {
-                setLocationId(value);
-                touch();
-              }}
+              onChange={(value) => void changeLocation(value)}
               options={locations.map((candidate) => ({
                 value: candidate.id,
                 label: candidate.name,
@@ -944,6 +989,14 @@ export function SalesInvoiceForm({
                       type="number"
                       inputMode="decimal"
                       min={0}
+                      max={
+                        field === "qty" && available !== null
+                          ? Math.max(available, 0)
+                          : undefined
+                      }
+                      aria-invalid={
+                        field === "qty" && stockError(line) ? true : undefined
+                      }
                       step={step}
                       value={line[field]}
                       readOnly={readOnly}
@@ -973,10 +1026,13 @@ export function SalesInvoiceForm({
                         <span className="text-muted-foreground block font-mono text-xs">
                           {line.code}
                           {line.unit ? ` · ${line.unit}` : ""}
-                          {available !== null
-                            ? ` · ${formatQty(available)} available`
-                            : ""}
                         </span>
+                        {available !== null ? (
+                          <span className="text-muted-foreground block text-xs">
+                            Available: {formatQty(available)}
+                            {line.unit ? ` ${line.unit}` : ""}
+                          </span>
+                        ) : null}
                         {rowErrors.map((message) => (
                           <p
                             key={message}
@@ -1071,15 +1127,16 @@ export function SalesInvoiceForm({
                 aria-label="Add a product"
                 value={null}
                 onChange={(option) => addProduct(option)}
-                search={searchSaleProducts}
+                search={searchProducts}
                 placeholder="+ Add a product"
                 searchPlaceholder="Search name, code or barcode…"
-                emptyText="No matching products"
+                emptyText="No products with stock here"
                 allowClear={false}
+                disabled={!locationId}
               />
-              {!locationId && lines.length > 0 ? (
+              {!locationId ? (
                 <p className="text-muted-foreground text-sm">
-                  Pick a location to see what&apos;s in stock.
+                  Pick a location first to see what&apos;s in stock.
                 </p>
               ) : null}
             </div>

@@ -3,8 +3,12 @@ import "server-only";
 import { notFound } from "next/navigation";
 
 import { VoucherToolbar } from "@/components/voucher/voucher-toolbar";
-import { isOwnScope } from "@/features/auth/session";
+import { PERMISSIONS } from "@/features/auth/permissions";
+import { hasPermission, isOwnScope } from "@/features/auth/session";
+import { getProductGroups } from "@/features/product-groups/api";
+import { canManageProducts } from "@/features/products/api";
 import { getVisibleStockLocations } from "@/features/stock/api";
+import { getUnits } from "@/features/units/api";
 import { getVoucherAccess } from "@/features/vouchers/access";
 import { LoadFailure } from "@/features/vouchers/load-failure";
 import { isMissing } from "@/features/vouchers/routes";
@@ -69,16 +73,21 @@ export async function BundlingListRoute({
   );
 }
 
-export async function BundlingNewRoute() {
+export async function BundlingNewRoute({ product }: { product?: string }) {
   const title = "New Bundling";
   if (!(await getVoucherAccess(config)).canCreate) {
     return <ManageForbidden config={config} title={title} action="create" />;
   }
-  const [locations, bundles, scoped] = await Promise.all([
-    getVisibleStockLocations(),
-    getBundleOptions(),
-    isOwnScope(),
-  ]);
+  const [locations, bundles, scoped, groups, units, canCreate, canRecipe] =
+    await Promise.all([
+      getVisibleStockLocations(),
+      getBundleOptions(),
+      isOwnScope(),
+      getProductGroups(),
+      getUnits(),
+      canManageProducts(),
+      hasPermission(PERMISSIONS.BUNDLES_MANAGE),
+    ]);
   for (const result of [locations, bundles]) {
     if (!result.ok) {
       return (
@@ -98,6 +107,11 @@ export async function BundlingNewRoute() {
       locations={locations.data}
       bundles={bundles.data}
       lockLocation={scoped && locations.data.length === 1}
+      groups={groups.ok ? groups.data : []}
+      units={units.ok ? units.data : []}
+      canCreateProduct={canCreate && groups.ok && units.ok}
+      canManageRecipe={canRecipe}
+      initialProductId={product}
     />
   );
 }
