@@ -58,6 +58,11 @@ export interface UserInput {
   roleId: string;
   allowedCashAccountIds: string[];
   allowedLocationIds: string[];
+  /** "Collects cash": give the user a cash account to be the holder of. */
+  collectCash?:
+    | { mode: "existing"; accountId: string }
+    | { mode: "new"; name: string }
+    | null;
 }
 
 export interface UserFilters {

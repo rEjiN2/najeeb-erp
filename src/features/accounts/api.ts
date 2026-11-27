@@ -32,6 +32,7 @@ export function parseAccountFilters(params: SearchParams): AccountFilters {
     status: (ACCOUNT_STATUSES as readonly string[]).includes(status)
       ? (status as AccountFilters["status"])
       : "all",
+    system: first(params.system) === "true",
     page: Number.isFinite(page) && page > 0 ? page : 1,
   };
 }
@@ -48,7 +49,24 @@ export function getAccounts(
   if (filters.type !== "all") query.set("type", filters.type);
   if (filters.status !== "all") query.set("status", filters.status);
 
+  if (filters.system) query.set("systemAccounts", "true");
+
   return apiGet<AccountPage>(`/accounts?${query}`);
+}
+
+/** Active users a cash account can be held by. */
+export async function getHolderUsers(): Promise<
+  ApiResult<{ id: string; name: string }[]>
+> {
+  const result =
+    await apiGet<{ id: string; name: string; active: boolean }[]>(
+      "/users/lookup",
+    );
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    data: result.data.filter((user) => user.active !== false),
+  };
 }
 
 /** Active expense accounts for the bank-charge picker (lookup caps at 100). */

@@ -164,6 +164,8 @@ export interface AccountLookupItem {
   type: string;
   /** Absent without balances:view. */
   balance?: number;
+  /** Cash accounts: the user collecting into it. */
+  holderUserId?: string | null;
 }
 
 /** What the form submits (create and edit). Totals are the backend's job. */

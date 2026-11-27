@@ -91,6 +91,8 @@ interface UsersPageProps {
   roles: RoleLookupItem[] | null;
   cashAccounts: CashAccountRef[] | null;
   stockLocations: StockLocation[] | null;
+  /** Active cash accounts nobody holds, for "collects cash". */
+  unassignedAccounts: CashAccountRef[] | null;
 }
 
 export function UsersPage({
@@ -99,6 +101,7 @@ export function UsersPage({
   roles,
   cashAccounts,
   stockLocations,
+  unassignedAccounts,
 }: UsersPageProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -348,6 +351,7 @@ export function UsersPage({
           roles={roles}
           cashAccounts={cashAccounts}
           stockLocations={stockLocations}
+          unassignedAccounts={unassignedAccounts}
           onSubmit={crud.submit}
           onResetPassword={(password) =>
             crud.editing

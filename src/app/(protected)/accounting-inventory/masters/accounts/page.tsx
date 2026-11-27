@@ -6,6 +6,7 @@ import { MasterLoadError } from "@/components/master/master-states";
 import {
   getAccounts,
   getExpenseAccounts,
+  getHolderUsers,
   parseAccountFilters,
 } from "@/features/accounts/api";
 import { AccountsPage } from "@/features/accounts/accounts-page";
@@ -51,10 +52,11 @@ export default async function Page({
   // Locations name the "Linked Location" column, so they're required. The
   // expense accounts only feed the bank-charge picker: if they fail, the
   // form says so in that one spot instead of the whole screen failing.
-  const [accounts, locations, expenseAccounts] = await Promise.all([
+  const [accounts, locations, expenseAccounts, holders] = await Promise.all([
     getAccounts(filters),
     getLocations(),
     getExpenseAccounts(),
+    getHolderUsers(),
   ]);
 
   if (!accounts.ok) return <LoadFailure failure={accounts} />;
@@ -69,6 +71,7 @@ export default async function Page({
       filters={filters}
       locations={locations.data}
       expenseAccounts={expenseAccounts.ok ? expenseAccounts.data : null}
+      holders={holders.ok ? holders.data : []}
     />
   );
 }

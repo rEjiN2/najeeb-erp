@@ -1,10 +1,11 @@
 "use client";
 
-import { Loader2, Wallet } from "lucide-react";
+import { History, Loader2, UserRoundCog, Wallet } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { ActivitySheet } from "@/components/activity/activity-sheet";
 import { DeleteConfirmDialog } from "@/components/master/delete-confirm-dialog";
 import { MasterFormSheet } from "@/components/master/master-form-sheet";
 import { MasterPageHeader } from "@/components/master/master-page-header";
@@ -18,6 +19,7 @@ import { MasterToolbar } from "@/components/master/master-toolbar";
 import { StatusBadge } from "@/components/master/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -32,13 +34,18 @@ import { formatAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { AccountForm } from "./account-form";
+import { ChangeHolderDialog } from "./change-holder-dialog";
 import {
   createAccount,
   deactivateAccount,
   deleteAccount,
   updateAccount,
 } from "./actions";
-import { ACCOUNTS_DESCRIPTION, ACCOUNTS_TITLE } from "./constants";
+import {
+  ACCOUNT_ENTITY_TYPE,
+  ACCOUNTS_DESCRIPTION,
+  ACCOUNTS_TITLE,
+} from "./constants";
 import {
   ACCOUNT_STATUS_LABELS,
   ACCOUNT_TYPE_LABELS,
@@ -67,6 +74,11 @@ const STATUS_FILTER_ITEMS: Record<AccountFilters["status"], string> = {
   inactive: "Inactive",
 };
 
+const KIND_FILTER_ITEMS = {
+  user: "User accounts",
+  system: "System accounts",
+};
+
 const SEARCH_DEBOUNCE_MS = 300;
 
 /** Filters → query string, leaving defaults out so URLs stay short. */
@@ -75,6 +87,7 @@ function toSearch(filters: AccountFilters): string {
   if (filters.q) params.set("q", filters.q);
   if (filters.type !== "all") params.set("type", filters.type);
   if (filters.status !== "all") params.set("status", filters.status);
+  if (filters.system) params.set("system", "true");
   if (filters.page > 1) params.set("page", String(filters.page));
   const search = params.toString();
   return search ? `?${search}` : "";
@@ -85,6 +98,8 @@ interface AccountsPageProps {
   filters: AccountFilters;
   locations: Location[];
   expenseAccounts: AccountLookupItem[] | null;
+  /** Active users, for the holder pickers. */
+  holders: { id: string; name: string }[];
 }
 
 export function AccountsPage({
@@ -92,6 +107,7 @@ export function AccountsPage({
   filters,
   locations,
   expenseAccounts,
+  holders,
 }: AccountsPageProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -128,6 +144,11 @@ export function AccountsPage({
   });
 
   const locationPaths = getLocationPaths(locations);
+  const [holderTarget, setHolderTarget] = useState<Account | null>(null);
+  const [activityTarget, setActivityTarget] = useState<{
+    entityId: string;
+    title: string;
+  } | null>(null);
 
   const columns: MasterColumn<Account>[] = [
     {
@@ -161,6 +182,16 @@ export function AccountsPage({
               <span className="text-muted-foreground">Unknown location</span>
             )}
           </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
+    {
+      key: "holder",
+      header: "Holder",
+      render: (account) =>
+        account.holderName ? (
+          <span className="text-sm">{account.holderName}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),
@@ -219,7 +250,10 @@ export function AccountsPage({
   }
 
   const isFiltered =
-    filters.q !== "" || filters.type !== "all" || filters.status !== "all";
+    filters.q !== "" ||
+    filters.type !== "all" ||
+    filters.status !== "all" ||
+    filters.system;
   const isEmpty = page.total === 0 && !isFiltered;
 
   return (
@@ -253,6 +287,27 @@ export function AccountsPage({
               />
             ) : null}
             <div className="flex gap-2 sm:ml-auto">
+              <Select
+                value={filters.system ? "system" : "user"}
+                onValueChange={(value) =>
+                  navigate({ system: value === "system" })
+                }
+                items={KIND_FILTER_ITEMS}
+              >
+                <SelectTrigger
+                  className="w-[160px]"
+                  aria-label="User or system accounts"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(KIND_FILTER_ITEMS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Select
                 value={filters.type}
                 onValueChange={(value) =>
@@ -309,8 +364,45 @@ export function AccountsPage({
             onEdit={crud.openEdit}
             onDelete={crud.requestDelete}
             readOnlyNote={(account) =>
-              account.isSystemManaged ? "Managed in Customers/Suppliers" : null
+              account.systemKey
+                ? "System account"
+                : account.isSystemManaged
+                  ? "Managed in Customers/Suppliers"
+                  : null
             }
+            extraActions={(account) => (
+              <>
+                {account.type === "cash" ? (
+                  <DropdownMenuItem onClick={() => setHolderTarget(account)}>
+                    <UserRoundCog /> Change holder
+                  </DropdownMenuItem>
+                ) : null}
+                {account.status === "active" && account.balance !== 0 ? (
+                  <DropdownMenuItem
+                    onClick={async () => {
+                      const result = await deactivateAccount(account.id);
+                      if (!result) return;
+                      if (result.ok) {
+                        if (result.message) toast.success(result.message);
+                        router.refresh();
+                      } else toast.error(result.messages[0]);
+                    }}
+                  >
+                    Make inactive
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem
+                  onClick={() =>
+                    setActivityTarget({
+                      entityId: account.id,
+                      title: `Activity · ${account.code} ${account.name}`,
+                    })
+                  }
+                >
+                  <History /> Activity
+                </DropdownMenuItem>
+              </>
+            )}
             busy={isNavigating}
             emptyMessage="No accounts match these filters."
           />
@@ -340,9 +432,23 @@ export function AccountsPage({
           initialValue={crud.editing}
           locations={locations}
           expenseAccounts={expenseAccounts}
+          holders={holders}
           onSubmit={crud.submit}
         />
       </MasterFormSheet>
+
+      <ChangeHolderDialog
+        account={holderTarget}
+        users={holders}
+        onClose={() => setHolderTarget(null)}
+      />
+
+      <ActivitySheet
+        target={activityTarget}
+        onClose={() => setActivityTarget(null)}
+        entityType={ACCOUNT_ENTITY_TYPE}
+        subjectLabel="account"
+      />
 
       <DeleteConfirmDialog
         open={target !== null}

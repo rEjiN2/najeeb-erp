@@ -80,6 +80,20 @@ export function getAssignableCashAccounts(): Promise<
   );
 }
 
+/** Active cash accounts nobody holds yet: candidates for "collects cash". */
+export async function getUnassignedCashAccounts(): Promise<
+  ApiResult<CashAccountRef[]>
+> {
+  const result = await apiGet<{
+    items: (CashAccountRef & { holderUserId: string | null })[];
+  }>("/accounts?scope=company&type=cash&status=active&limit=100");
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    data: result.data.items.filter((account) => !account.holderUserId),
+  };
+}
+
 export function canManageUsers(): Promise<boolean> {
   return hasPermission(PERMISSIONS.USERS_MANAGE);
 }

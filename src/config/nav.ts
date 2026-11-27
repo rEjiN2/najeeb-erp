@@ -16,6 +16,7 @@ import {
   MapPin,
   ClipboardCheck,
   Package,
+  PackageCheck,
   PackagePlus,
   PackageSearch,
   Ruler,
@@ -109,6 +110,12 @@ export const NAV_ITEMS: NavEntry[] = [
             permission: PERMISSIONS.PRODUCTS_MANAGE,
           },
           {
+            title: "Bundles",
+            href: "/accounting-inventory/masters/bundles",
+            icon: Boxes,
+            permission: PERMISSIONS.BUNDLES_MANAGE,
+          },
+          {
             title: "Units",
             href: "/accounting-inventory/masters/units",
             icon: Ruler,
@@ -196,6 +203,12 @@ export const NAV_ITEMS: NavEntry[] = [
             title: "Bundling",
             href: "/accounting-inventory/transactions/bundling",
             icon: Boxes,
+            permission: PERMISSIONS.BUNDLING_READ,
+          },
+          {
+            title: "Bundle Test",
+            href: "/accounting-inventory/transactions/bundle-test",
+            icon: PackageCheck,
             permission: PERMISSIONS.BUNDLING_READ,
           },
           {

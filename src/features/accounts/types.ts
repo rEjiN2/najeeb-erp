@@ -72,6 +72,11 @@ export interface Account {
   status: AccountStatus;
   /** Cash accounts only. */
   locationId: string | null;
+  /** Cash accounts only: the user collecting into it. */
+  holderUserId: string | null;
+  holderName: string | null;
+  /** Locked system account (e.g. Opening Balance Equity). */
+  systemKey?: string | null;
   /** Bank accounts only. */
   bankDetails: BankDetails | null;
   /** Party/supplier — read-only here. */
@@ -105,6 +110,8 @@ export interface AccountInput {
   type: ManageableAccountType;
   status: AccountStatus;
   locationId: string | null;
+  /** Cash accounts, create only; moved later with "Change holder". */
+  holderUserId?: string | null;
   bankDetails: BankDetails | null;
 }
 
@@ -120,5 +127,7 @@ export interface AccountFilters {
   q: string;
   type: ManageableAccountType | "all";
   status: AccountStatus | "all";
+  /** true = the locked system accounts; default lists user accounts. */
+  system: boolean;
   page: number;
 }

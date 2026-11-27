@@ -1,6 +1,7 @@
 "use client";
 
 import { History, Loader2, Package, PowerOff, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -28,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { BUNDLE_MASTERS_PATH } from "@/features/bundle-masters/constants";
 import { groupPathOptions } from "@/features/product-groups/group-options";
 import type { ProductGroup } from "@/features/product-groups/types";
 import type { Unit } from "@/features/units/types";
@@ -277,6 +279,13 @@ export function ProductsPage({
         actionLabel={isEmpty || !canManage ? undefined : "Add Product"}
         onAction={crud.openCreate}
       />
+      <p className="text-muted-foreground -mt-4 text-xs">
+        Bundles are managed in{" "}
+        <Link href={BUNDLE_MASTERS_PATH} className="underline">
+          Masters &gt; Bundles
+        </Link>
+        .
+      </p>
 
       {isEmpty ? (
         canManage ? (

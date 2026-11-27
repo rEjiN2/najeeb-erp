@@ -65,6 +65,8 @@ export interface BundlingDetail {
     }[];
   };
   costPerUnit?: number;
+  /** Batch-total costs (Labour, Transport…); only with products:view-cost. */
+  extraCosts?: { label: string; amount: number }[];
   status: VoucherStatus;
   createdBy: UserRef | null;
   createdAt: string | null;

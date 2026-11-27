@@ -10,7 +10,8 @@
       "Read(//c/Users/HP/Desktop/RJ-TEST-CODE/ALA-Dates/src/features/vouchers/**)",
       "Bash(python \"C:/Users/HP/AppData/Local/Temp/claude/85ce4ed9aa62accb/7a36d144-ff3f-4e18-a9e9-bed6d25f1c24/scratchpad/edit_nonvat.py\")",
       "Bash(python3 -)",
-      "Bash(python \"C:/Users/HP/AppData/Local/Temp/claude/85ce4ed9aa62accb/351da773-dc8b-43df-97e7-a2bc5e5d9d4b/scratchpad/edit.py\")"
+      "Bash(python \"C:/Users/HP/AppData/Local/Temp/claude/85ce4ed9aa62accb/351da773-dc8b-43df-97e7-a2bc5e5d9d4b/scratchpad/edit.py\")",
+      "Bash(git diff *)"
     ]
   }
 }

@@ -200,20 +200,25 @@ export function VoucherForm({
       ? headerAccounts.filter((a) => methodForAccountType(a.type) === method)
       : headerAccounts;
   /** The one account that fits; none for a cheque (the server picks it). */
-  const defaultHeaderFor = (method: PaymentMethod) => {
+  const defaultHeaderFor = (method: PaymentMethod, collectorId = "") => {
     if (config.methodSelector && method === "cheque") {
       return voucher?.paymentMethod === "cheque"
         ? voucher.headerAccount.id
         : "";
     }
     const fits = accountsFor(method);
+    // The collecting user's own cash account wins.
+    const held = collectorId
+      ? fits.find((a) => a.holderUserId === collectorId)
+      : undefined;
+    if (held) return held.id;
     return fits.length === 1 ? (fits[0]?.id ?? "") : "";
   };
   const [initial] = useState<DraftVoucher>(() => {
     if (voucher) return draftFromVoucher(voucher);
     const method = methods[0] ?? "cash";
     return {
-      ...blankDraft(me?.id ?? "", defaultHeaderFor(method), method),
+      ...blankDraft(me?.id ?? "", defaultHeaderFor(method, me?.id), method),
       lines: initialLines ?? [],
     };
   });
@@ -474,7 +479,18 @@ export function VoucherForm({
         <VoucherHeaderFields
           config={config}
           voucher={draft.voucher}
-          onChange={draft.updateVoucher}
+          onChange={(patch) => {
+            // New voucher: picking a collector selects their own cash account.
+            const held =
+              !voucher && patch.collectedById
+                ? defaultHeaderFor(method, patch.collectedById)
+                : "";
+            draft.updateVoucher(
+              held && accountsFor(method).some((a) => a.id === held)
+                ? { ...patch, headerAccountId: held }
+                : patch,
+            );
+          }}
           voucherNo={voucher?.voucherNo ?? null}
           headerAccounts={accountsFor(method)}
           currentHeaderAccount={

@@ -8,6 +8,7 @@ import { StatePanel } from "@/components/master/state-panel";
 import {
   canManageUsers,
   getAssignableCashAccounts,
+  getUnassignedCashAccounts,
   getRoleLookup,
   getUserPage,
   parseUserFilters,
@@ -74,12 +75,14 @@ export default async function Page({
   }
 
   const filters = parseUserFilters(await searchParams);
-  const [users, roles, cashAccounts, stockLocations] = await Promise.all([
-    getUserPage(filters),
-    getRoleLookup(),
-    getAssignableCashAccounts(),
-    getStockLocations(),
-  ]);
+  const [users, roles, cashAccounts, stockLocations, unassigned] =
+    await Promise.all([
+      getUserPage(filters),
+      getRoleLookup(),
+      getAssignableCashAccounts(),
+      getStockLocations(),
+      getUnassignedCashAccounts(),
+    ]);
 
   if (!users.ok) return <LoadFailure failure={users} />;
 
@@ -90,6 +93,7 @@ export default async function Page({
       roles={optional(roles)}
       cashAccounts={optional(cashAccounts)}
       stockLocations={optional(stockLocations)}
+      unassignedAccounts={optional(unassigned)}
     />
   );
 }

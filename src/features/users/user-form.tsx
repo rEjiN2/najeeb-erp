@@ -54,6 +54,8 @@ interface UserFormProps {
   cashAccounts: CashAccountRef[] | null;
   /** Active warehouses, stores and vans. */
   stockLocations: StockLocation[] | null;
+  /** Active cash accounts nobody holds yet. */
+  unassignedAccounts: CashAccountRef[] | null;
   onSubmit: (values: UserInput) => Promise<MutationResult>;
   onResetPassword: (password: string) => Promise<MutationResult>;
   onToggleStatus: () => Promise<MutationResult>;
@@ -64,6 +66,7 @@ export function UserForm({
   roles,
   cashAccounts,
   stockLocations,
+  unassignedAccounts,
   onSubmit,
   onResetPassword,
   onToggleStatus,
@@ -81,6 +84,11 @@ export function UserForm({
   const [locationIds, setLocationIds] = useState<string[]>(
     initialValue?.allowedLocationIds ?? [],
   );
+
+  const [collectsCash, setCollectsCash] = useState(false);
+  const [cashMode, setCashMode] = useState<"existing" | "new">("new");
+  const [cashAccountId, setCashAccountId] = useState<string | null>(null);
+  const [cashName, setCashName] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
@@ -103,6 +111,14 @@ export function UserForm({
       accountOptions.push(account);
     }
   }
+
+  // Default "<van or position> Cash": the first assigned van, else the role.
+  const positionName =
+    stockLocations?.find((l) => locationIds.includes(l.id))?.name ??
+    role?.name ??
+    initialValue?.role?.name ??
+    "";
+  const defaultCashName = positionName ? `${positionName} Cash` : "";
 
   function toggleAccount(id: string, checked: boolean) {
     setAllowedIds((prev) =>
@@ -133,6 +149,13 @@ export function UserForm({
       roleId,
       allowedCashAccountIds: allowedIds,
       allowedLocationIds: locationIds,
+      collectCash: !collectsCash
+        ? null
+        : cashMode === "existing" && cashAccountId
+          ? { mode: "existing", accountId: cashAccountId }
+          : cashMode === "new" && (cashName ?? defaultCashName).trim()
+            ? { mode: "new", name: (cashName ?? defaultCashName).trim() }
+            : null,
     };
     startTransition(async () => {
       const result = await onSubmit(values);
@@ -232,6 +255,67 @@ export function UserForm({
             />
           )}
           <FieldError id="user-role-error" message={fieldErrors.roleId} />
+        </div>
+
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <Checkbox
+              checked={collectsCash}
+              onCheckedChange={(checked) => setCollectsCash(checked === true)}
+            />
+            Collects cash
+          </label>
+          {collectsCash ? (
+            <div className="space-y-2 rounded-[5px] border p-3">
+              <div className="flex gap-4 text-sm">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="cash-mode"
+                    checked={cashMode === "existing"}
+                    onChange={() => setCashMode("existing")}
+                  />
+                  Pick an existing unassigned account
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="cash-mode"
+                    checked={cashMode === "new"}
+                    onChange={() => setCashMode("new")}
+                  />
+                  Create new
+                </label>
+              </div>
+              {cashMode === "existing" ? (
+                unassignedAccounts === null ? (
+                  <p className="text-destructive text-sm">
+                    Couldn&apos;t load accounts. Close this panel and try again.
+                  </p>
+                ) : (
+                  <SearchableSelect
+                    value={cashAccountId}
+                    onChange={setCashAccountId}
+                    options={unassignedAccounts.map((account) => ({
+                      value: account.id,
+                      label: account.name,
+                      description: account.code,
+                    }))}
+                    placeholder="Select unassigned cash account"
+                    emptyText="No unassigned cash accounts"
+                    disabled={pending}
+                  />
+                )
+              ) : (
+                <Input
+                  aria-label="New cash account name"
+                  value={cashName ?? defaultCashName}
+                  onChange={(event) => setCashName(event.target.value)}
+                  maxLength={200}
+                />
+              )}
+            </div>
+          ) : null}
         </div>
 
         {isScoped ? (

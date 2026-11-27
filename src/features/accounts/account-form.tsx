@@ -77,6 +77,8 @@ interface AccountFormProps {
   locations: Location[];
   /** Active expense accounts; null when they couldn't be loaded. */
   expenseAccounts: AccountLookupItem[] | null;
+  /** Active users a collector cash account can be given to. */
+  holders: { id: string; name: string }[];
   onSubmit: (values: AccountInput) => Promise<MutationResult>;
 }
 
@@ -84,6 +86,7 @@ export function AccountForm({
   initialValue,
   locations,
   expenseAccounts,
+  holders,
   onSubmit,
 }: AccountFormProps) {
   const isEdit = initialValue !== null;
@@ -93,6 +96,7 @@ export function AccountForm({
     (initialValue?.type as ManageableAccountType | undefined) ?? "cash",
   );
   const [name, setName] = useState(initialValue?.name ?? "");
+  const [holderUserId, setHolderUserId] = useState<string | null>(null);
   const [status, setStatus] = useState<AccountStatus>(
     initialValue?.status ?? "active",
   );
@@ -173,6 +177,7 @@ export function AccountForm({
       type,
       status,
       locationId: type === "cash" ? locationId : null,
+      holderUserId: type === "cash" ? holderUserId : null,
       bankDetails:
         type === "bank"
           ? {
@@ -271,6 +276,31 @@ export function AccountForm({
               id="account-location-error"
               message={fieldErrors.locationId}
             />
+          </div>
+        ) : null}
+
+        {type === "cash" ? (
+          <div className="space-y-2">
+            <Label>Collector cash account: holder</Label>
+            {isEdit ? (
+              <p className="bg-muted/50 text-muted-foreground rounded-md border px-2.5 py-2 text-sm">
+                {initialValue?.holderName ?? "No holder"}. Use &quot;Change
+                holder&quot; on the row to move it.
+              </p>
+            ) : (
+              <SearchableSelect
+                value={holderUserId}
+                onChange={setHolderUserId}
+                options={holders.map((user) => ({
+                  value: user.id,
+                  label: user.name,
+                }))}
+                placeholder="Select holder user (optional)"
+                clearLabel="No holder"
+                emptyText="No active users"
+                disabled={pending}
+              />
+            )}
           </div>
         ) : null}
 

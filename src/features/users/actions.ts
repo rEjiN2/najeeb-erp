@@ -19,8 +19,39 @@ const OPTIONS = {
 
 const describe = (saved: User) => `User ${saved.name}`;
 
+/** After the user is saved: create their cash account, or take over an
+ * unassigned one. A failure here is reported, the user itself stays saved. */
+async function giveCashAccount(
+  userId: string,
+  collectCash: UserInput["collectCash"],
+  saved: MutationResult,
+): Promise<MutationResult> {
+  if (!collectCash || !saved.ok) return saved;
+  const request =
+    collectCash.mode === "new"
+      ? apiSend("POST", "/accounts", {
+          name: collectCash.name.trim(),
+          type: "cash",
+          holderUserId: userId,
+        })
+      : apiSend(
+          "PATCH",
+          `/accounts/${encodeURIComponent(collectCash.accountId)}/holder`,
+          { holderUserId: userId },
+        );
+  const result = await runMutation(request, OPTIONS);
+  if (result.ok) return saved;
+  return {
+    ok: false,
+    messages: result.messages.map(
+      (m) => `User saved, but the cash account failed: ${m}`,
+    ),
+    status: result.status,
+  };
+}
+
 export async function createUser(input: UserInput): Promise<MutationResult> {
-  return runMutation(
+  const saved = await runMutation(
     apiSend<User>("POST", "/users", {
       name: input.name.trim(),
       email: input.email.trim(),
@@ -35,13 +66,16 @@ export async function createUser(input: UserInput): Promise<MutationResult> {
       getId: (user) => user.id,
     },
   );
+  return saved.ok && saved.id
+    ? giveCashAccount(saved.id, input.collectCash, saved)
+    : saved;
 }
 
 export async function updateUser(
   user: User,
   input: UserInput,
 ): Promise<MutationResult> {
-  return runMutation(
+  const saved = await runMutation(
     apiSend<User>("PATCH", `/users/${encodeURIComponent(user.id)}`, {
       name: input.name.trim(),
       email: input.email.trim(),
@@ -51,6 +85,7 @@ export async function updateUser(
     }),
     { ...OPTIONS, successMessage: (u) => `${describe(u)} updated` },
   );
+  return giveCashAccount(user.id, input.collectCash, saved);
 }
 
 export async function deactivateUser(id: string): Promise<MutationResult> {

@@ -60,6 +60,9 @@ export async function createAccount(
     apiSend<SavedAccount>("POST", "/accounts", {
       ...toBody(input),
       type: input.type,
+      ...(input.type === "cash" && input.holderUserId
+        ? { holderUserId: input.holderUserId }
+        : {}),
     }),
     { ...OPTIONS, successMessage: (saved) => `${describe(saved)} created` },
   );
@@ -76,6 +79,29 @@ export async function updateAccount(
       toBody(input),
     ),
     { ...OPTIONS, successMessage: (saved) => `${describe(saved)} updated` },
+  );
+}
+
+/** Moves a cash account to another user; the backend refuses while the
+ * balance is not zero or a handover is pending. */
+export async function changeAccountHolder(
+  id: string,
+  holderUserId: string | null,
+  reason?: string,
+): Promise<MutationResult> {
+  return runMutation(
+    apiSend<SavedAccount>(
+      "PATCH",
+      `/accounts/${encodeURIComponent(id)}/holder`,
+      {
+        holderUserId,
+        ...(reason?.trim() ? { reason: reason.trim() } : {}),
+      },
+    ),
+    {
+      ...OPTIONS,
+      successMessage: (saved) => `${describe(saved)} holder changed`,
+    },
   );
 }
 
