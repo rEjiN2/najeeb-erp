@@ -15,7 +15,8 @@ const OPTIONS = {
   forbiddenMessage: "You don't have permission to manage bundles.",
 };
 
-const describe = (bundle: BundleMaster) => `Bundle ${bundle.code} ${bundle.name}`;
+const describe = (bundle: BundleMaster) =>
+  `Bundle ${bundle.code} ${bundle.name}`;
 
 function toBody(input: BundleMasterInput) {
   return {

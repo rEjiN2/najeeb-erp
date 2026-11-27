@@ -35,10 +35,7 @@ import {
   updateBundleMaster,
 } from "./actions";
 import { BundleMasterForm } from "./bundle-master-form";
-import {
-  BUNDLE_MASTERS_DESCRIPTION,
-  BUNDLE_MASTERS_TITLE,
-} from "./constants";
+import { BUNDLE_MASTERS_DESCRIPTION, BUNDLE_MASTERS_TITLE } from "./constants";
 import type {
   BundleMaster,
   BundleMasterFilters,
@@ -321,9 +318,7 @@ export function BundleMastersPage({
         onOpenChange={(open) => {
           if (!open) crud.closeForm();
         }}
-        title={
-          crud.editing ? `Edit Bundle ${crud.editing.code}` : "Add Bundle"
-        }
+        title={crud.editing ? `Edit Bundle ${crud.editing.code}` : "Add Bundle"}
         description="The code is generated when you save."
       >
         <BundleMasterForm
