@@ -38,14 +38,14 @@ export function Sidebar({
     // Company feature switch; unreadable (no permission) counts as off.
     void browserApi<{ features?: { bundleMaster?: boolean } }>("/company").then(
       (result) =>
-        setBundleMaster(result.ok && result.data.features?.bundleMaster === true),
+        setBundleMaster(
+          result.ok && result.data.features?.bundleMaster === true,
+        ),
     );
   }, []);
-  const navItems = visibleNavItems(
-    NAV_ITEMS,
-    session?.user.permissions ?? [],
-    { bundleMaster },
-  );
+  const navItems = visibleNavItems(NAV_ITEMS, session?.user.permissions ?? [], {
+    bundleMaster,
+  });
 
   const favouriteItems = flattenNav(navItems).filter((item) =>
     favourites.includes(item.href),

@@ -672,7 +672,6 @@ export function SalesInvoiceForm({
     focusCell(`qty-${key}`);
   }
 
-
   function pickKind(next: InvoiceKind) {
     setPickedKind(next);
     // Tax invoices carry a fixed 5% VAT; non-tax bills none.
@@ -1144,12 +1143,7 @@ export function SalesInvoiceForm({
                       </TableCell>
                       {nonVat ? null : (
                         <TableCell className="align-top">
-                          {numberInput(
-                            "vatRate",
-                            "0.01",
-                            "VAT %",
-                            true,
-                          )}
+                          {numberInput("vatRate", "0.01", "VAT %", true)}
                         </TableCell>
                       )}
                       <TableCell className="pt-4 text-right align-top font-mono text-sm tabular-nums">

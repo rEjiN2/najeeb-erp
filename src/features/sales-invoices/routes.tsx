@@ -158,11 +158,7 @@ export async function SalesInvoiceNewRoute({
     );
   }
   return (
-    <SalesInvoiceForm
-      {...props.data}
-      kind={kind}
-      chooseKind={kind === "tax"}
-    />
+    <SalesInvoiceForm {...props.data} kind={kind} chooseKind={kind === "tax"} />
   );
 }
 
