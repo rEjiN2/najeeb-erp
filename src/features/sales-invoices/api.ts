@@ -24,7 +24,8 @@ export function getSalesInvoices(
   kind: InvoiceKind = "tax",
 ): Promise<ApiResult<SalesInvoicePage>> {
   const query = new URLSearchParams({
-    kind,
+    // The Non-VAT menu lists only non_vat; Sales Invoices follows the Type filter.
+    kind: kind === "non_vat" ? "non_vat" : filters.kind,
     page: String(filters.page),
     pageSize: String(SALES_INVOICES_PAGE_SIZE),
     status: filters.status,

@@ -1,6 +1,13 @@
 "use client";
 
-import { CircleAlert, Loader2, Save, Trash2, UserPlus } from "lucide-react";
+import {
+  Check,
+  CircleAlert,
+  Loader2,
+  Save,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -484,7 +491,7 @@ export function SalesInvoiceForm({
           })),
           discountType,
           discountValue: num(discountValue, MONEY),
-          ...(nonVat ? { invoiceKind: kind } : {}),
+          invoiceKind: kind,
         }
       : null;
   const previewKey = previewBody ? JSON.stringify(previewBody) : null;
@@ -839,37 +846,42 @@ export function SalesInvoiceForm({
 
       <Card className="gap-4">
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="space-y-2 sm:col-span-full">
-            <Label>Invoice type {required}</Label>
-            <div
-              role="group"
-              aria-label="Invoice type"
-              className="flex flex-wrap gap-1"
-            >
-              {(
-                [
-                  ["tax", "Tax invoice"],
-                  ["non_vat", "Non-tax bill"],
-                ] as const
-              ).map(([value, text]) => (
-                <Button
-                  key={value}
-                  type="button"
-                  size="sm"
-                  aria-pressed={pickedKind === value}
-                  variant={pickedKind === value ? "default" : "outline"}
-                  disabled={Boolean(existing)}
-                  onClick={() => pickKind(value)}
-                >
-                  {text}
-                </Button>
-              ))}
+          {chooseKind && !existing ? (
+            <div className="space-y-2 sm:col-span-full">
+              <Label>Invoice type {required}</Label>
+              <div
+                role="group"
+                aria-label="Invoice type"
+                className="flex flex-wrap gap-1"
+              >
+                {(
+                  [
+                    ["tax", "Tax invoice"],
+                    ["non_vat", "Non-tax bill"],
+                  ] as const
+                ).map(([value, text]) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    size="sm"
+                    aria-pressed={pickedKind === value}
+                    variant={pickedKind === value ? "default" : "outline"}
+                    className={cn(
+                      pickedKind === value && "ring-primary/40 ring-2",
+                    )}
+                    onClick={() => pickKind(value)}
+                  >
+                    {pickedKind === value ? <Check /> : null}
+                    {text}
+                  </Button>
+                ))}
+              </div>
+              {fieldError(
+                pickedKind === null,
+                "Choose Tax invoice or Non-tax bill",
+              )}
             </div>
-            {fieldError(
-              pickedKind === null,
-              "Pick Tax invoice or Non-tax bill.",
-            )}
-          </div>
+          ) : null}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label>Customer {required}</Label>
@@ -1353,7 +1365,7 @@ export function SalesInvoiceForm({
                   className="text-right font-mono"
                 />
                 <p className="text-muted-foreground text-xs tabular-nums">
-                  Remaining balance AED{" "}
+                  Remaining balance{" "}
                   {formatAmount(Math.max(round2(net - paid), 0))}
                 </p>
               </div>

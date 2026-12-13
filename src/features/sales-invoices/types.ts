@@ -59,6 +59,8 @@ export interface SalesInvoiceFilters {
   to: string;
   status: "all" | "posted" | "cancelled";
   paymentStatus: PaymentStatus | "all";
+  /** Type filter on the Sales Invoices list; the Non-VAT list is always non_vat. */
+  kind: "all" | InvoiceKind;
   customerId: string;
   locationId: string;
   soldById: string;

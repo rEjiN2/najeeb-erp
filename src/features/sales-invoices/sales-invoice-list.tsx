@@ -95,6 +95,12 @@ const STATUS_ITEMS: Record<SalesInvoiceFilters["status"], string> = {
   cancelled: "Cancelled",
 };
 
+const KIND_ITEMS: Record<SalesInvoiceFilters["kind"], string> = {
+  all: "All types",
+  tax: "Tax invoice",
+  non_vat: "Non-tax bill",
+};
+
 export function SalesInvoiceList({
   kind = "tax",
   page,
@@ -121,6 +127,7 @@ export function SalesInvoiceList({
   const [isNavigating, startNavigation] = useTransition();
   const [q, setQ] = useState(filters.q);
   const [cancelTarget, setCancelTarget] = useState<CancelTarget | null>(null);
+  const [cancelKind, setCancelKind] = useState<InvoiceKind>(kind);
   const [activity, setActivity] = useState<{
     entityId: string;
     title: string;
@@ -140,6 +147,7 @@ export function SalesInvoiceList({
     filters.range !== "month" ||
     filters.status !== "all" ||
     filters.paymentStatus !== "all" ||
+    (kind === "tax" && filters.kind !== "all") ||
     filters.customerId !== "" ||
     filters.locationId !== "" ||
     filters.soldById !== "" ||
@@ -225,6 +233,26 @@ export function SalesInvoiceList({
             ))}
           </SelectContent>
         </Select>
+        {kind === "tax" ? (
+          <Select
+            value={filters.kind}
+            onValueChange={(value) =>
+              value && navigate({ kind: value as SalesInvoiceFilters["kind"] })
+            }
+            items={KIND_ITEMS}
+          >
+            <SelectTrigger className="w-full lg:w-36" aria-label="Type">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(KIND_ITEMS).map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
         <div className="lg:w-52">
           <AsyncSearchableSelect
             aria-label="Customer"
@@ -321,6 +349,7 @@ export function SalesInvoiceList({
                     to: "",
                     status: "all",
                     paymentStatus: "all",
+                    kind: "all",
                     customerId: "",
                     locationId: "",
                     soldById: "",
@@ -357,6 +386,7 @@ export function SalesInvoiceList({
               <TableHeader>
                 <TableRow>
                   <TableHead>Invoice No</TableHead>
+                  <TableHead>Type</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Customer</TableHead>
                   <TableHead>Location</TableHead>
@@ -376,7 +406,8 @@ export function SalesInvoiceList({
               </TableHeader>
               <TableBody>
                 {page.items.map((row) => {
-                  const viewHref = invoicePath(kind, row.id);
+                  const rowKind: InvoiceKind = row.invoiceKind ?? "tax";
+                  const viewHref = invoicePath(rowKind, row.id);
                   const isPosted = !isVoidStatus(row.status);
                   const openActivity = () =>
                     setActivity({
@@ -400,6 +431,9 @@ export function SalesInvoiceList({
                         >
                           {row.voucherNo}
                         </Link>
+                      </TableCell>
+                      <TableCell className="text-sm whitespace-nowrap">
+                        {KIND_ITEMS[rowKind]}
                       </TableCell>
                       <TableCell className="text-sm whitespace-nowrap">
                         {formatCalendarDate(row.voucherDate)}
@@ -499,13 +533,14 @@ export function SalesInvoiceList({
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
                                   variant="destructive"
-                                  onClick={() =>
+                                  onClick={() => {
+                                    setCancelKind(rowKind);
                                     setCancelTarget({
                                       id: row.id,
                                       voucherNo: row.voucherNo,
                                       grandTotal: row.netTotal,
-                                    })
-                                  }
+                                    });
+                                  }}
                                 >
                                   <Ban /> Cancel invoice
                                 </DropdownMenuItem>
@@ -534,7 +569,7 @@ export function SalesInvoiceList({
       <CancelVoucherDialog
         config={config}
         cancelAction={
-          kind === "non_vat" ? cancelNonVatInvoice : cancelSalesInvoice
+          cancelKind === "non_vat" ? cancelNonVatInvoice : cancelSalesInvoice
         }
         target={cancelTarget}
         onClose={() => setCancelTarget(null)}

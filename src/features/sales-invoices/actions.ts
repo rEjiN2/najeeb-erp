@@ -63,7 +63,7 @@ export async function createSalesInvoice(
   return runMutation(
     apiSend<Saved>("POST", "/sales-invoices", {
       ...toBody(input, true),
-      ...(kind === "non_vat" ? { invoiceKind: kind } : {}),
+      invoiceKind: kind,
     }),
     {
       returnTo: `${invoicesPath(kind)}/new`,

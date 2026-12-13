@@ -17,6 +17,7 @@ export function parseSalesInvoiceFilters(
 ): SalesInvoiceFilters {
   const status = first(params.status);
   const payment = first(params.payment);
+  const type = first(params.type);
   const customer = first(params.customer);
   const location = first(params.location);
   const soldBy = first(params.soldBy);
@@ -28,6 +29,7 @@ export function parseSalesInvoiceFilters(
       payment === "unpaid" || payment === "partly_paid" || payment === "paid"
         ? payment
         : "all",
+    kind: type === "tax" || type === "non_vat" ? type : "all",
     customerId: ID.test(customer) ? customer : "",
     locationId: ID.test(location) ? location : "",
     soldById: ID.test(soldBy) ? soldBy : "",
@@ -47,6 +49,7 @@ export function toSalesInvoiceSearch(filters: SalesInvoiceFilters): string {
   if (filters.paymentStatus !== "all") {
     params.set("payment", filters.paymentStatus);
   }
+  if (filters.kind !== "all") params.set("type", filters.kind);
   if (filters.customerId) params.set("customer", filters.customerId);
   if (filters.locationId) params.set("location", filters.locationId);
   if (filters.soldById) params.set("soldBy", filters.soldById);
