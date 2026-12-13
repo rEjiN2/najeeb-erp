@@ -25,6 +25,8 @@ export async function saveCompanyProfile(
   body.allowSelfApproval = input.allowSelfApproval;
   body.allowNegativeStock = input.allowNegativeStock;
   body.printDefaults = input.printDefaults;
+  // The PUT turns an omitted feature switch off.
+  body.features = input.features;
   body.defaultCashInHandAccountId = input.defaultCashInHandAccountId;
   body.defaultChequesInHandAccountId = input.defaultChequesInHandAccountId;
   body.defaultPettyCashAccountId = input.defaultPettyCashAccountId;

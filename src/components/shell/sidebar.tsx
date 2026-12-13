@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -16,6 +16,7 @@ import {
 } from "@/config/nav";
 import { useAuth } from "@/features/auth/auth-context";
 import { useFavourites } from "@/hooks/use-favourites";
+import { browserApi } from "@/lib/browser-api";
 import { cn } from "@/lib/utils";
 
 import { SidebarLeafLink } from "./sidebar-leaf-link";
@@ -32,7 +33,19 @@ export function Sidebar({
   const pathname = usePathname();
   const { favourites, toggleFavourite, isFavourite } = useFavourites();
   const { session } = useAuth();
-  const navItems = visibleNavItems(NAV_ITEMS, session?.user.permissions ?? []);
+  const [bundleMaster, setBundleMaster] = useState(false);
+  useEffect(() => {
+    // Company feature switch; unreadable (no permission) counts as off.
+    void browserApi<{ features?: { bundleMaster?: boolean } }>("/company").then(
+      (result) =>
+        setBundleMaster(result.ok && result.data.features?.bundleMaster === true),
+    );
+  }, []);
+  const navItems = visibleNavItems(
+    NAV_ITEMS,
+    session?.user.permissions ?? [],
+    { bundleMaster },
+  );
 
   const favouriteItems = flattenNav(navItems).filter((item) =>
     favourites.includes(item.href),

@@ -44,6 +44,11 @@ import { PARTY_KIND_CONFIG } from "@/features/parties/constants";
 import { PartyForm } from "@/features/parties/party-form";
 import type { PartyInput } from "@/features/parties/types";
 import { formatQty } from "@/features/stock/constants";
+import {
+  focusCell,
+  focusPicker,
+  onEnter,
+} from "@/features/vouchers/line-keyboard";
 import type { StockSummaryPage } from "@/features/stock/types";
 import type { UserLookupItem } from "@/features/users/api";
 import {
@@ -246,6 +251,9 @@ async function stockOf(
 interface SalesInvoiceFormProps {
   /** non_vat: no VAT, plain invoice (needs non-vat-invoices permissions). */
   kind?: InvoiceKind;
+  /** New invoice from the Sales Invoices menu: Tax invoice / Non-tax bill has
+   * no default and must be picked. The Non-VAT menu preselects non_vat. */
+  chooseKind?: boolean;
   today: string;
   /** Active warehouses, stores and vans the user may sell from. */
   locations: StockLocation[];
@@ -284,7 +292,8 @@ interface SalesInvoiceFormProps {
 }
 
 export function SalesInvoiceForm({
-  kind = "tax",
+  kind: routeKind = "tax",
+  chooseKind = false,
   today,
   locations,
   canAddCustomer,
@@ -299,6 +308,10 @@ export function SalesInvoiceForm({
   existing,
 }: SalesInvoiceFormProps) {
   const router = useRouter();
+  const [pickedKind, setPickedKind] = useState<InvoiceKind | null>(
+    chooseKind && !existing ? null : routeKind,
+  );
+  const kind: InvoiceKind = pickedKind ?? "tax";
   const nonVat = kind === "non_vat";
   const [date, setDate] = useState(existing?.date.slice(0, 10) ?? today);
   const [customer, setCustomer] = useState<{
@@ -635,6 +648,7 @@ export function SalesInvoiceForm({
 
   function addProduct(option: SaleProductOption | null) {
     if (!option) return;
+    const key = newKey();
     setPickedQty((current) => ({
       ...current,
       [option.value]: option.availableQty,
@@ -642,7 +656,7 @@ export function SalesInvoiceForm({
     setLines((current) => [
       ...current,
       {
-        key: newKey(),
+        key,
         productId: option.value,
         code: option.code,
         name: option.label,
@@ -651,9 +665,23 @@ export function SalesInvoiceForm({
         rate: String(option.salePrice),
         discount: "",
         discountType: "amount",
-        vatRate: nonVat ? "0" : String(option.vatRate),
+        vatRate: nonVat ? "0" : "5",
       },
     ]);
+    touch();
+    focusCell(`qty-${key}`);
+  }
+
+
+  function pickKind(next: InvoiceKind) {
+    setPickedKind(next);
+    // Tax invoices carry a fixed 5% VAT; non-tax bills none.
+    setLines((current) =>
+      current.map((line) => ({
+        ...line,
+        vatRate: next === "non_vat" ? "0" : "5",
+      })),
+    );
     touch();
   }
 
@@ -689,6 +717,7 @@ export function SalesInvoiceForm({
     setShowErrors(true);
     setServerErrors([]);
     if (
+      pickedKind === null ||
       !customer ||
       !locationId ||
       !soldById ||
@@ -767,7 +796,7 @@ export function SalesInvoiceForm({
     showErrors && show ? (
       <p className="text-destructive text-sm">{message}</p>
     ) : null;
-  const colCount = (canDiscount ? 10 : 9) - (nonVat ? 2 : 0);
+  const colCount = 9 - (nonVat ? 2 : 0);
 
   return (
     <div className="space-y-6">
@@ -811,6 +840,37 @@ export function SalesInvoiceForm({
 
       <Card className="gap-4">
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-2 sm:col-span-full">
+            <Label>Invoice type {required}</Label>
+            <div
+              role="group"
+              aria-label="Invoice type"
+              className="flex flex-wrap gap-1"
+            >
+              {(
+                [
+                  ["tax", "Tax invoice"],
+                  ["non_vat", "Non-tax bill"],
+                ] as const
+              ).map(([value, text]) => (
+                <Button
+                  key={value}
+                  type="button"
+                  size="sm"
+                  aria-pressed={pickedKind === value}
+                  variant={pickedKind === value ? "default" : "outline"}
+                  disabled={Boolean(existing)}
+                  onClick={() => pickKind(value)}
+                >
+                  {text}
+                </Button>
+              ))}
+            </div>
+            {fieldError(
+              pickedKind === null,
+              "Pick Tax invoice or Non-tax bill.",
+            )}
+          </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label>Customer {required}</Label>
@@ -846,7 +906,7 @@ export function SalesInvoiceForm({
               </p>
             ) : null}
           </div>
-          <div className="space-y-2">
+          <div className="max-w-56 space-y-2">
             <Label>Sold from {required}</Label>
             <SearchableSelect
               value={locationId}
@@ -864,7 +924,7 @@ export function SalesInvoiceForm({
             />
             {fieldError(!locationId, "Pick a location.")}
           </div>
-          <div className="space-y-2">
+          <div className="max-w-56 space-y-2">
             <Label>Sold by {required}</Label>
             <SearchableSelect
               value={soldById}
@@ -940,17 +1000,33 @@ export function SalesInvoiceForm({
           <CardTitle>Products ({lines.length})</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          <div data-product-picker className="space-y-2">
+            <AsyncSearchableSelect<SaleProductOption>
+              aria-label="Search product and add"
+              value={null}
+              onChange={(option) => addProduct(option)}
+              search={searchProducts}
+              placeholder="Search product and add"
+              searchPlaceholder="Search name, code or barcode…"
+              emptyText="No products with stock here"
+              allowClear={false}
+              disabled={!locationId}
+              autoFocus
+            />
+            {!locationId ? (
+              <p className="text-muted-foreground text-sm">
+                Pick a location first to see what&apos;s in stock.
+              </p>
+            ) : null}
+          </div>
           <div className="overflow-x-auto rounded-lg border">
-            <Table className={canDiscount ? "min-w-[1100px]" : "min-w-[860px]"}>
+            <Table className="min-w-[860px]">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">#</TableHead>
                   <TableHead>Product</TableHead>
                   <TableHead className="w-28 text-right">Qty</TableHead>
                   <TableHead className="w-32 text-right">Rate</TableHead>
-                  {canDiscount ? (
-                    <TableHead className="w-44 text-right">Discount</TableHead>
-                  ) : null}
                   {nonVat ? null : (
                     <TableHead className="w-24 text-right">VAT %</TableHead>
                   )}
@@ -999,6 +1075,18 @@ export function SalesInvoiceForm({
                       }
                       step={step}
                       value={line[field]}
+                      data-cell={`${field}-${line.key}`}
+                      onKeyDown={
+                        field === "qty"
+                          ? onEnter(() =>
+                              canOverridePrice
+                                ? focusCell(`rate-${line.key}`)
+                                : focusPicker(),
+                            )
+                          : field === "rate"
+                            ? onEnter(focusPicker)
+                            : undefined
+                      }
                       readOnly={readOnly}
                       tabIndex={readOnly ? -1 : undefined}
                       onChange={(event) =>
@@ -1054,28 +1142,13 @@ export function SalesInvoiceForm({
                           !canOverridePrice,
                         )}
                       </TableCell>
-                      {canDiscount ? (
-                        <TableCell className="align-top">
-                          <DiscountField
-                            label={`Discount for ${label}`}
-                            value={line.discount}
-                            type={line.discountType}
-                            onValue={(value) =>
-                              update(line.key, { discount: value })
-                            }
-                            onType={(type) =>
-                              update(line.key, { discountType: type })
-                            }
-                          />
-                        </TableCell>
-                      ) : null}
                       {nonVat ? null : (
                         <TableCell className="align-top">
                           {numberInput(
                             "vatRate",
                             "0.01",
                             "VAT %",
-                            !canOverridePrice,
+                            true,
                           )}
                         </TableCell>
                       )}
@@ -1114,7 +1187,7 @@ export function SalesInvoiceForm({
                       colSpan={colCount}
                       className="text-muted-foreground py-8 text-center text-sm"
                     >
-                      No products yet. Add one below.
+                      No products yet. Search above to add one.
                     </TableCell>
                   </TableRow>
                 ) : null}
@@ -1122,24 +1195,6 @@ export function SalesInvoiceForm({
             </Table>
           </div>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="w-full max-w-sm space-y-2">
-              <AsyncSearchableSelect<SaleProductOption>
-                aria-label="Add a product"
-                value={null}
-                onChange={(option) => addProduct(option)}
-                search={searchProducts}
-                placeholder="+ Add a product"
-                searchPlaceholder="Search name, code or barcode…"
-                emptyText="No products with stock here"
-                allowClear={false}
-                disabled={!locationId}
-              />
-              {!locationId ? (
-                <p className="text-muted-foreground text-sm">
-                  Pick a location first to see what&apos;s in stock.
-                </p>
-              ) : null}
-            </div>
             <dl className="w-full space-y-1 text-sm sm:w-80">
               {(
                 [

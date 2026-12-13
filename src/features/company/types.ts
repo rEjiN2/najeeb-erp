@@ -34,6 +34,8 @@ export interface CompanyProfile extends Record<
   allowSelfApproval: boolean;
   /** Stock postings may take a product+location below zero. Off by default. */
   allowNegativeStock?: boolean;
+  /** Feature switches; bundleMaster shows Masters > Bundles and Bundle Test. */
+  features?: { bundleMaster: boolean };
   /** Default print size per document type. */
   printDefaults?: Partial<Record<PrintType, PrintSize>>;
   /** Handover defaults: where cash (cash/wallet) and cheques are received. */
@@ -51,6 +53,7 @@ export type CompanyProfileInput = Record<CompanyTextField, string> & {
   /** Sent back unchanged: the PUT turns an omitted one off. */
   allowSelfApproval: boolean;
   allowNegativeStock: boolean;
+  features: { bundleMaster: boolean };
   printDefaults: Partial<Record<PrintType, PrintSize>>;
   defaultCashInHandAccountId: string | null;
   defaultChequesInHandAccountId: string | null;

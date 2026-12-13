@@ -221,6 +221,7 @@ export function CompanyProfileForm({
           logoFileRef,
           allowSelfApproval: profile.allowSelfApproval ?? false,
           allowNegativeStock,
+          features: { bundleMaster: profile.features?.bundleMaster ?? false },
           printDefaults,
           defaultCashInHandAccountId: cashInHandId,
           defaultChequesInHandAccountId: chequesInHandId,

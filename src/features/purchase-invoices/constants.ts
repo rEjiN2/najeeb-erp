@@ -17,6 +17,7 @@ export const PURCHASE_INVOICE_CONFIG: VoucherConfig = {
   basePath: PURCHASE_INVOICES_PATH,
   pdfApiBase: "/api/purchase-invoices",
   pdfFilename: "purchase-invoice.pdf",
+  cancelLabel: "Delete",
   entityType: PURCHASE_INVOICE_ENTITY_TYPE,
   title: "Purchase Invoices",
   description: "Supplier bills: stock in at a location, owed to the supplier.",

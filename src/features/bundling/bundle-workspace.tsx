@@ -84,14 +84,6 @@ const MONEY = /^\d+(\.\d{1,2})?$/;
 let seq = 0;
 const newKey = () => `part-${++seq}`;
 
-const lookup = (type: string, query: string, signal: AbortSignal) => {
-  const params = new URLSearchParams({ limit: "30", type });
-  if (query) params.set("q", query.slice(0, 100));
-  return browserApi<ProductLookupItem[]>(`/products/lookup?${params}`, {
-    signal,
-  });
-};
-
 /** Active products by type from GET /products; unlike the lookup it says
  * which have a recipe (isBundle). */
 const listProducts = (type: string, query: string, signal: AbortSignal) => {
@@ -103,14 +95,8 @@ const listProducts = (type: string, query: string, signal: AbortSignal) => {
   );
 };
 
-/** Stock products only: a bundle can't hold bundles or services. */
-async function searchStockProducts(query: string, signal: AbortSignal) {
-  const result = await lookup("stock", query, signal);
-  if (!result.ok) return result;
-  return { ok: true as const, data: result.data.map(toProductOption) };
-}
-
-/** Every active stock product; those with a recipe are tagged and first. */
+/** Every active stock product; those with a recipe are tagged and first.
+ * Also the part picker: packs can be packed into a carton. */
 async function searchOutputs(query: string, signal: AbortSignal) {
   const [stock, legacy] = await Promise.all([
     listProducts("stock", query, signal),
@@ -697,7 +683,7 @@ export function BundleWorkspace({
                   aria-label="Add a part"
                   value={null}
                   onChange={addPart}
-                  search={searchStockProducts}
+                  search={searchOutputs}
                   placeholder="+ Add a part"
                   searchPlaceholder="Search name, code or barcode…"
                   emptyText="No matching stock products"

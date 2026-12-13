@@ -51,6 +51,11 @@ import type { ProductInput } from "@/features/products/types";
 import type { Unit } from "@/features/units/types";
 import { formatQty } from "@/features/stock/constants";
 import {
+  focusCell,
+  focusPicker,
+  onEnter,
+} from "@/features/vouchers/line-keyboard";
+import {
   searchProducts,
   type ProductOption,
 } from "@/features/stock/product-search";
@@ -274,10 +279,12 @@ export function PurchaseInvoiceForm({
     }>(`/products/${encodeURIComponent(option.value)}`);
     setAdding(false);
     const product = result.ok ? result.data : null;
+    const key = newKey();
+    focusCell(`qty-${key}`);
     setLines((current) => [
       ...current,
       {
-        key: newKey(),
+        key,
         productId: option.value,
         code: product?.code ?? option.code,
         name: option.label,
@@ -723,6 +730,40 @@ export function PurchaseInvoiceForm({
           </label>
         </CardHeader>
         <CardContent className="space-y-3">
+          <div data-product-picker>
+            <AsyncSearchableSelect<ProductOption>
+              aria-label="Search product and add"
+              value={null}
+              onChange={(option) => void addProduct(option)}
+              search={searchProducts}
+              placeholder={adding ? "Adding…" : "Search product and add"}
+              searchPlaceholder="Search name, code or barcode…"
+              emptyText={
+                productMaster
+                  ? "No matching products. Add it below."
+                  : "No matching products"
+              }
+              allowClear={false}
+              disabled={adding}
+              autoFocus
+              footer={
+                productMaster
+                  ? (close) => (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          setProductPanelOpen(true);
+                        }}
+                        className="text-primary hover:bg-accent flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium"
+                      >
+                        <PackagePlus className="size-4" /> Add product
+                      </button>
+                    )
+                  : undefined
+              }
+            />
+          </div>
           <div className="overflow-x-auto rounded-lg border">
             <Table className="min-w-[1140px]">
               <TableHeader>
@@ -764,6 +805,14 @@ export function PurchaseInvoiceForm({
                       min={0}
                       step={step}
                       value={line[field]}
+                      data-cell={`${field}-${line.key}`}
+                      onKeyDown={
+                        field === "qty"
+                          ? onEnter(() => focusCell(`rate-${line.key}`))
+                          : field === "rate"
+                            ? onEnter(focusPicker)
+                            : undefined
+                      }
                       onChange={(event) =>
                         update(line.key, { [field]: event.target.value })
                       }
@@ -855,7 +904,7 @@ export function PurchaseInvoiceForm({
                       colSpan={11}
                       className="text-muted-foreground py-8 text-center text-sm"
                     >
-                      No products yet. Add one below.
+                      No products yet. Search above to add one.
                     </TableCell>
                   </TableRow>
                 ) : null}
@@ -864,37 +913,6 @@ export function PurchaseInvoiceForm({
           </div>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="w-full max-w-sm space-y-2">
-              <AsyncSearchableSelect<ProductOption>
-                aria-label="Add a product"
-                value={null}
-                onChange={(option) => void addProduct(option)}
-                search={searchProducts}
-                placeholder={adding ? "Adding…" : "+ Add a product"}
-                searchPlaceholder="Search name, code or barcode…"
-                emptyText={
-                  productMaster
-                    ? "No matching products. Add it below."
-                    : "No matching products"
-                }
-                allowClear={false}
-                disabled={adding}
-                footer={
-                  productMaster
-                    ? (close) => (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            setProductPanelOpen(true);
-                          }}
-                          className="text-primary hover:bg-accent flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium"
-                        >
-                          <PackagePlus className="size-4" /> Add product
-                        </button>
-                      )
-                    : undefined
-                }
-              />
               {totals.qty > 0 && location ? (
                 <p className="text-muted-foreground text-sm">
                   Adds {formatQty(totals.qty)} unit

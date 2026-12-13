@@ -248,7 +248,7 @@ export function VoucherView({
                 className="text-destructive hover:text-destructive"
                 onClick={() => setCancelOpen(true)}
               >
-                <Ban /> Cancel {config.noun}
+                <Ban /> {config.cancelLabel ?? `Cancel ${config.noun}`}
               </Button>
             ) : null}
             {isPosted && access.canEdit ? (

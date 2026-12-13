@@ -42,6 +42,8 @@ export const SALES_INVOICE_CONFIG: VoucherConfig = {
   collectorFor: "receipt",
   lineAccountTypes: [],
   showPaymentDetails: false,
+  printBalance: true,
+  cancelLabel: "Delete",
   addPartyKind: "customer",
   copy: {
     headerLabel: "Customer",

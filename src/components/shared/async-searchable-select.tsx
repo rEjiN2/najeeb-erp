@@ -42,6 +42,7 @@ interface AsyncSearchableSelectProps<O extends SearchableSelectOption> {
   allowClear?: boolean;
   clearLabel?: string;
   disabled?: boolean;
+  autoFocus?: boolean;
   className?: string;
   /** Pinned under the results (e.g. an "Add customer" link); `close` shuts the list. */
   footer?: (close: () => void) => ReactNode;
@@ -63,6 +64,7 @@ export function AsyncSearchableSelect<O extends SearchableSelectOption>({
   allowClear = true,
   clearLabel = "Clear selection",
   disabled,
+  autoFocus,
   className,
   footer,
   "aria-label": ariaLabel,
@@ -119,6 +121,7 @@ export function AsyncSearchableSelect<O extends SearchableSelectOption>({
             aria-expanded={open}
             aria-label={ariaLabel}
             disabled={disabled}
+            autoFocus={autoFocus}
             className={cn("w-full justify-between font-normal", className)}
           >
             <span

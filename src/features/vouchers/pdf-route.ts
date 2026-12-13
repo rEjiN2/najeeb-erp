@@ -27,11 +27,15 @@ export async function proxyVoucherPdf(
   const params = new URL(request.url).searchParams;
   const download = params.get("download") === "1";
   const size = params.get("size");
+  const upstreamQuery = new URLSearchParams();
+  if (size) upstreamQuery.set("size", size);
+  if (params.get("balance") === "true") upstreamQuery.set("balance", "true");
+  const search = upstreamQuery.toString();
 
   let upstream: Response;
   try {
     upstream = await apiFetchRaw(
-      `${backendPath}/${encodeURIComponent(id)}/pdf${size ? `?size=${encodeURIComponent(size)}` : ""}`,
+      `${backendPath}/${encodeURIComponent(id)}/pdf${search ? `?${search}` : ""}`,
     );
   } catch {
     return Response.json(

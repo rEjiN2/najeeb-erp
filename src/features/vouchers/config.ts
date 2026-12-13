@@ -56,6 +56,10 @@ export interface VoucherConfig {
   allocatesBills?: boolean;
   /** false: no PDF (opening balances), so no Print / Download buttons. */
   printable?: boolean;
+  /** Print/Download offer "Show customer balance" (sends ?balance=true). */
+  printBalance?: boolean;
+  /** Replaces "Cancel <noun>" on the view page button (still cancels). */
+  cancelLabel?: string;
   /** Status filter choices; receipts and payments: all / posted / cancelled.
    * When set, the list shows them as tabs. */
   statusFilters?: readonly StatusFilter[];
@@ -119,10 +123,12 @@ export function voucherPdfUrl(
   id: string,
   download = false,
   size?: PrintSize | null,
+  balance = false,
 ): string {
   const query = new URLSearchParams();
   if (download) query.set("download", "1");
   if (size) query.set("size", size);
+  if (balance) query.set("balance", "true");
   const search = query.toString();
   return `${config.pdfApiBase}/${encodeURIComponent(id)}/pdf${search ? `?${search}` : ""}`;
 }

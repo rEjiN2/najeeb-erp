@@ -41,6 +41,14 @@ export interface BundlingFilters {
   page: number;
 }
 
+/** Where consumed stock came from (a cost layer's voucher). */
+export interface BundlingSource {
+  sourceType: string;
+  sourceNo: string | null;
+  qty: number;
+  unitCost?: number;
+}
+
 /** GET /bundlings/:id */
 export interface BundlingDetail {
   id: string;
@@ -62,8 +70,11 @@ export interface BundlingDetail {
       qty: number;
       totalQty: number;
       unitCost?: number;
+      sources?: BundlingSource[];
     }[];
   };
+  /** Unbundle: the bundlings or invoices the bundles came from. */
+  bundleSources?: BundlingSource[];
   costPerUnit?: number;
   /** Batch-total costs (Labour, Transport…); only with products:view-cost. */
   extraCosts?: { label: string; amount: number }[];
